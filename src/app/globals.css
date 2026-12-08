@@ -129,6 +129,8 @@
   .badge-closed { background: #ebe7dd; color: #3b4743; }
   .badge-full { background: var(--color-ochre-tint); color: #5c3f05; }
   .badge-scheduled { background: #e6ecf4; color: #1f3a5c; }
+  .badge-neutral { background: #ebe7dd; color: #2b3632; }
+  .badge-ochre { background: var(--color-ochre-tint); color: #5c3f05; }
   .badge-free { background: var(--color-ochre); color: var(--color-ink); }
   .badge-paid { background: #fff; color: var(--color-ink); border: 1.5px solid var(--color-line); }
   /* Notebook-margin motif: used once, on the home hero text block. */

@@ -10,7 +10,7 @@ import { formatPhone } from "./phone";
 import { encryptPII, lookupHash } from "./pii";
 import { audit } from "./audit";
 import type { EnrollmentStatus } from "@/generated/prisma/client";
-import { formatDate } from "./time";
+import { formatDate, formatDateTimeLong } from "./time";
 
 export class RegistrationError extends Error {
   constructor(
@@ -280,7 +280,7 @@ export async function changeEnrollmentStatus(params: {
           reference: full.application.reference,
           courseTitle: `${tr(full.group.course.title, l)} — ${tr(full.group.label, l)}`,
           kind: params.status,
-          when: full.testDate ? `${formatDate(full.testDate, l)}` : "",
+          when: full.testDate ? formatDateTimeLong(full.testDate, l) : "",
           contact: { orgName: tr(settings.orgName, l), phone: formatPhone(settings.phone), email: settings.email, address: tr(settings.address, l) },
         },
       });

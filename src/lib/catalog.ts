@@ -16,7 +16,7 @@ export async function reservedSeatsByGroup(groupIds: string[]): Promise<Map<stri
   return new Map(rows.map((r) => [r.groupId, r._count._all]));
 }
 
-export function withIntake(groups: CourseGroup[], reserved: Map<string, number>, now = new Date()): GroupWithIntake[] {
+export function withIntake<G extends CourseGroup>(groups: G[], reserved: Map<string, number>, now = new Date()): (G & { intake: IntakeResult })[] {
   return groups.map((g) => ({ ...g, intake: computeIntake(g, reserved.get(g.id) ?? 0, now) }));
 }
 
