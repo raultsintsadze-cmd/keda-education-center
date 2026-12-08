@@ -129,12 +129,20 @@ export function RegisterForm({
       return;
     }
     if (step === 2) {
-      const ok = await trigger(STEP2_FIELDS);
-      if (ok) setStep(3);
-      else {
-        const first = STEP2_FIELDS.find((f) => form.getFieldState(f).error);
-        if (first) setFocus(first);
+      // Zod skips object-level rules (guardian for minors, settlement) while any field fails, so check consent
+      // separately and show every problem on this step at once.
+      const r = registrationSchema.safeParse({ ...getValues(), consent: true });
+      const stepErrors: { path: PropertyKey[]; message: string }[] = r.success
+        ? []
+        : r.error.issues.filter((i) => STEP2_FIELDS.includes(i.path[0] as FieldPath<RegistrationInput>));
+      if (getValues("consent") !== true) stepErrors.push({ path: ["consent"], message: "consent" });      form.clearErrors();
+      if (stepErrors.length === 0) {
+        setStep(3);
+        return;
       }
+      for (const i of stepErrors) form.setError(i.path[0] as FieldPath<RegistrationInput>, { message: i.message });
+      const first = STEP2_FIELDS.find((f) => stepErrors.some((i) => i.path[0] === f));
+      if (first) setFocus(first);
     }
   }
 
@@ -394,9 +402,10 @@ export function RegisterForm({
           <button type="button" className="btn btn-secondary" onClick={() => setStep((step - 1) as Step)}>{c("back")}</button>
         ) : <span />}
         {step < 3 ? (
-          <button type="button" className="btn btn-primary" onClick={next} data-testid="next-step">{c("next")}</button>
+          // Distinct keys: React must not turn the clicked "next" button into the submit button mid-click.
+          <button key="next" type="button" className="btn btn-primary" onClick={next} data-testid="next-step">{c("next")}</button>
         ) : (
-          <button type="submit" className="btn btn-primary" disabled={pending} aria-busy={pending} data-testid="submit-registration">
+          <button key="submit" type="submit" className="btn btn-primary" disabled={pending} aria-busy={pending} data-testid="submit-registration">
             {pending ? t("submitting") : t("submit")}
           </button>
         )}

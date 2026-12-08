@@ -1,0 +1,91 @@
+import { config } from "dotenv";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../../src/generated/prisma/client";
+import type { Page } from "@playwright/test";
+
+config({ path: ".env.development.local", quiet: true });
+if (/neondb\?/.test(process.env.DATABASE_URL ?? "")) throw new Error("Refusing to run e2e tests against the production database");
+
+export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+
+const HOUR = 36e5;
+let n = 0;
+
+/** Creates a published course with one group in the requested state. All data is synthetic and tagged E2E. */
+export async function makeGroup(opts: {
+  state: "DRAFT" | "SCHEDULED" | "OPEN" | "CLOSED";
+  opensInHours?: number;
+  closesInHours?: number;
+  capacity?: number | null;
+  complete?: boolean;
+  minGrade?: number;
+  maxGrade?: number;
+}) {
+  const tag = `e2e-${Date.now().toString(36)}-${n++}`;
+  const complete = opts.complete ?? true;
+  const course = await db.course.create({
+    data: {
+      slug: tag,
+      type: "FREE",
+      audiences: ["EVERYONE"],
+      title: { ka: `E2E კურსი ${tag}`, en: `E2E course ${tag}`, de: `E2E Kurs ${tag}` },
+      summary: { ka: "სატესტო კურსი" },
+      published: true,
+      sortOrder: 999,
+      groups: {
+        create: {
+          label: { ka: `E2E ჯგუფი ${tag}`, en: `E2E group ${tag}` },
+          intakeState: opts.state,
+          regOpensAt: opts.opensInHours != null ? new Date(Date.now() + opts.opensInHours * HOUR) : null,
+          regClosesAt: opts.closesInHours != null ? new Date(Date.now() + opts.closesInHours * HOUR) : null,
+          capacity: complete ? (opts.capacity === undefined ? 10 : opts.capacity) : null,
+          startDate: complete ? new Date(Date.now() + 30 * 24 * HOUR) : null,
+          timetable: complete ? { ka: "ორშ/ოთხ 16:00–17:30", en: "Mon/Wed 16:00–17:30" } : undefined,
+          minGrade: opts.minGrade,
+          maxGrade: opts.maxGrade,
+        },
+      },
+    },
+    include: { groups: true },
+  });
+  return { course, group: course.groups[0], tag };
+}
+
+export async function cleanupE2E() {
+  const courses = await db.course.findMany({ where: { slug: { startsWith: "e2e-" } }, select: { id: true } });
+  const ids = courses.map((c) => c.id);
+  const groups = await db.courseGroup.findMany({ where: { courseId: { in: ids } }, select: { id: true } });
+  const gids = groups.map((g) => g.id);
+  const apps = await db.enrollment.findMany({ where: { groupId: { in: gids } }, select: { applicationId: true } });
+  await db.application.deleteMany({ where: { id: { in: apps.map((a) => a.applicationId) } } });
+  await db.auditLog.deleteMany({ where: { entityId: { in: gids } } });
+  await db.courseGroup.deleteMany({ where: { id: { in: gids } } });
+  await db.course.deleteMany({ where: { id: { in: ids } } });
+  await db.communitySubmission.deleteMany({ where: { topic: { startsWith: "E2E" } } });
+}
+
+export async function fillRegistration(page: Page, opts: { minor?: boolean; firstName?: string; phone?: string } = {}) {
+  await page.getByTestId("next-step").click();
+  await page.locator('input[name="firstName"]').fill(opts.firstName ?? "ტესტი");
+  await page.locator('input[name="lastName"]').fill(`სინთეტიკური${Date.now() % 100000}`);
+  await page.locator('input[name="phone"]').fill(opts.phone ?? `5${String(Date.now()).slice(-8)}`);
+  await page.locator(`input[name="ageBand"][value="${opts.minor ? "UNDER_18" : "AGE_18_35"}"]`).check({ force: true });
+  if (opts.minor) {
+    await page.locator('input[name="guardianName"]').fill("მშობელი ტესტი");
+    await page.locator('input[name="guardianPhone"]').fill("599000001");
+    await page.locator('input[name="guardianConsent"]').check();
+  }
+  await page.locator('select[name="settlementId"]').selectOption("__other");
+  await page.locator('input[name="settlementOther"]').fill("აგარა");
+  await page.locator("#consent").check();
+  await page.getByTestId("next-step").click();
+  await page.getByTestId("submit-registration").waitFor();
+}
+
+export async function adminLogin(page: Page) {
+  await page.goto("/admin/login");
+  await page.getByLabel("ელფოსტა").fill(process.env.ADMIN_EMAIL!);
+  await page.getByLabel("პაროლი").fill(process.env.ADMIN_PASSWORD!);
+  await page.getByRole("button", { name: "შესვლა" }).click();
+  await page.waitForURL(/\/admin$/);
+}

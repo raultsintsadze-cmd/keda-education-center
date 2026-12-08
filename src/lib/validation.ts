@@ -69,10 +69,12 @@ export const registrationSchema = z
     guardianName: optionalText(120),
     guardianPhone: optionalPhone,
     guardianConsent: z.boolean().default(false),
-    settlementId: optionalText(60),
+    // "__other" is the form's "another village" choice: the name then comes from settlementOther.
+    settlementId: optionalText(60).transform((v) => (v === "__other" ? undefined : v)),
     settlementOther: optionalText(120),
-    gender: z.enum(["FEMALE", "MALE", "OTHER", "SKIP"]).optional(),
-    idpStatus: z.enum(["YES", "NO", "SKIP"]).optional(),
+    // Optional selects submit "" when left empty.
+    gender: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["FEMALE", "MALE", "OTHER", "SKIP"]).optional()),
+    idpStatus: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["YES", "NO", "SKIP"]).optional()),
     heardFrom: optionalText(200),
     comment: optionalText(1000),
     consent: z.literal(true, { message: "consent" }),
