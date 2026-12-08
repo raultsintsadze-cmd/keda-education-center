@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.vercel
+.env
+.env*.local
+src/generated
+test-results
+playwright-report
+mail-sink
+*.tsbuildinfo
+next-env.d.ts

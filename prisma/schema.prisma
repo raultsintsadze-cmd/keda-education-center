@@ -1,0 +1,427 @@
+// Keda Community Education Center — data model.
+// Translatable text is stored as JSON: { "ka": "...", "en": "...", "de": "..." }.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum CourseType {
+  PAID
+  FREE
+}
+
+enum DeliveryFormat {
+  IN_PERSON
+  ONLINE
+  HYBRID
+}
+
+/// Admin-chosen intake mode. The public state (SCHEDULED/OPEN/CLOSED/FULL) is computed from it plus dates and capacity.
+enum IntakeState {
+  DRAFT
+  SCHEDULED
+  OPEN
+  CLOSED
+}
+
+enum EnrollmentStatus {
+  NEW
+  CONTACTED
+  TEST_SCHEDULED
+  ACCEPTED
+  ENROLLED
+  COMPLETED
+  WAITLIST
+  REJECTED
+  CANCELLED
+}
+
+enum AgeBand {
+  UNDER_18
+  AGE_18_35
+  AGE_36_PLUS
+}
+
+enum ConsentMethod {
+  ONLINE
+  PAPER
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum CommunityType {
+  LEARN_WISH
+  TEACH_OFFER
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(STAFF)
+  active       Boolean   @default(true)
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  auditLogs    AuditLog[]
+  notes        Note[]
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  actorLabel String? /// e.g. "schedule" for automatic transitions
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Course {
+  id                    String     @id @default(cuid())
+  slug                  String     @unique
+  type                  CourseType
+  audiences             String[] /// SCHOOL, YOUTH, ADULT, EVERYONE
+  title                 Json
+  summary               Json?
+  description           Json?
+  outcomes              Json? /// practical tasks; one per line per language
+  prerequisites         Json?
+  level                 Json?
+  materials             Json?
+  notes                 Json?
+  teachingLanguage      Json?
+  accessibility         Json?
+  durationMonths        Int?
+  meetingsPerMonth      Int?
+  sessionsPerWeek       Int?
+  requiresPlacementTest Boolean    @default(false)
+  coverUrl              String?
+  sortOrder             Int        @default(0)
+  published             Boolean    @default(false)
+  outcomesReviewed      Boolean    @default(false)
+  needsReview           Boolean    @default(false)
+  seedKey               String?    @unique
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  groups                CourseGroup[]
+}
+
+model CourseGroup {
+  id                    String         @id @default(cuid())
+  courseId              String
+  course                Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  label                 Json /// e.g. "აბიტურიენტები" / "Grades 9–11"
+  audienceNote          Json?
+  minGrade              Int?
+  maxGrade              Int?
+  feeMonthly            Int? /// GEL per month; null = free
+  sessionLengthMin      Int?
+  deliveryFormat        DeliveryFormat @default(IN_PERSON)
+  instructor            String?
+  venue                 Json?
+  onlineInstructions    String? /// private; never rendered publicly
+  timetable             Json? /// human readable, Asia/Tbilisi
+  capacity              Int?
+  startDate             DateTime?
+  endDate               DateTime?
+  requiresPlacementTest Boolean        @default(false)
+  intakeState           IntakeState    @default(DRAFT)
+  regOpensAt            DateTime?
+  regClosesAt           DateTime?
+  /// Last effective public state we recorded (for audit of automatic transitions).
+  lastEffectiveState    String?
+  term                  String?
+  sortOrder             Int            @default(0)
+  seedKey               String?        @unique
+  duplicatedFromId      String?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  enrollments           Enrollment[]
+
+  @@index([courseId])
+}
+
+model Settlement {
+  id        String  @id @default(cuid())
+  name      Json
+  sortOrder Int     @default(0)
+  active    Boolean @default(true)
+  verified  Boolean @default(false)
+  seedKey   String? @unique
+}
+
+model Learner {
+  id             String       @id @default(cuid())
+  firstName      String
+  lastName       String
+  personalIdEnc  String?
+  personalIdHash String?      @unique
+  createdAt      DateTime     @default(now())
+  enrollments    Enrollment[]
+}
+
+model Application {
+  id               String        @id @default(cuid())
+  reference        String        @unique
+  idempotencyKey   String        @unique
+  locale           String
+  firstName        String
+  lastName         String
+  phone            String
+  email            String?
+  ageBand          AgeBand
+  grade            Int?
+  guardianName     String?
+  guardianPhone    String?
+  guardianConsent  Boolean       @default(false)
+  settlementId     String?
+  settlementOther  String?
+  gender           String? /// FEMALE / MALE / OTHER / SKIP
+  idpStatus        String? /// YES / NO / SKIP
+  heardFrom        String?
+  comment          String?
+  consentAt        DateTime
+  consentVersion   String
+  consentMethod    ConsentMethod @default(ONLINE)
+  consentIpHash    String?
+  personalIdEnc    String?
+  personalIdHash   String?
+  possibleDuplicateOf String?
+  createdById      String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  enrollments      Enrollment[]
+  notes            Note[]
+  emails           EmailOutbox[]
+
+  @@index([phone])
+  @@index([personalIdHash])
+  @@index([createdAt])
+}
+
+model Enrollment {
+  id                 String           @id @default(cuid())
+  applicationId      String
+  application        Application      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  groupId            String
+  group              CourseGroup      @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  learnerId          String?
+  learner            Learner?         @relation(fields: [learnerId], references: [id])
+  status             EnrollmentStatus @default(NEW)
+  waitlistRequested  Boolean          @default(false)
+  onsiteFormSigned   Boolean          @default(false)
+  idDocumentChecked  Boolean          @default(false)
+  questionnaireDone  Boolean          @default(false)
+  testDate           DateTime?
+  testScore          String?
+  certificateIssued  Boolean          @default(false)
+  certificateNo      String?
+  certificateDate    DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([applicationId, groupId])
+  @@index([groupId, status])
+}
+
+model Note {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id])
+  body          String
+  createdAt     DateTime    @default(now())
+}
+
+model EmailOutbox {
+  id            String       @id @default(cuid())
+  dedupeKey     String       @unique
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  to            String
+  template      String
+  locale        String       @default("ka")
+  payload       Json
+  status        EmailStatus  @default(PENDING)
+  attempts      Int          @default(0)
+  lastError     String?
+  sentAt        DateTime?
+  createdAt     DateTime     @default(now())
+}
+
+model Sequence {
+  name  String @id
+  value Int    @default(0)
+}
+
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+}
+
+model YearStat {
+  id           String  @id @default(cuid())
+  year         Int     @unique
+  trained      Int?
+  participants Int?
+  note         Json?
+}
+
+model Project {
+  id            String  @id @default(cuid())
+  title         Json
+  description   Json?
+  years         String?
+  beneficiaries Int?
+  partner       String?
+  sortOrder     Int     @default(0)
+  seedKey       String? @unique
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  category    String /// YOUTH or SOCIO_CULTURAL
+  title       Json
+  description Json?
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  seedKey     String?  @unique
+}
+
+model NewsPost {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         Json
+  excerpt       Json?
+  body          Json?
+  coverUrl      String?
+  publishedAt   DateTime  @default(now())
+  eventDate     DateTime?
+  eventLocation Json?
+  published     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+}
+
+model TeamMember {
+  id        String  @id @default(cuid())
+  name      Json
+  role      Json?
+  bio       Json?
+  photoUrl  String?
+  sortOrder Int     @default(0)
+  published Boolean @default(true)
+}
+
+model Partner {
+  id        String  @id @default(cuid())
+  name      Json
+  url       String?
+  logoUrl   String?
+  sortOrder Int     @default(0)
+  seedKey   String? @unique
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  title       Json
+  description Json?
+  fileUrl     String
+  year        Int?
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  email     String?
+  message   String
+  locale    String
+  reviewed  Boolean  @default(false)
+  note      String?
+  createdAt DateTime @default(now())
+}
+
+model CommunitySubmission {
+  id             String        @id @default(cuid())
+  type           CommunityType
+  reference      String        @unique
+  topic          String
+  village        String?
+  preferredTime  String?
+  audience       String?
+  contactName    String?
+  contactPhone   String?
+  contactMethod  String?
+  details        String?
+  locale         String
+  reviewed       Boolean       @default(false)
+  staffNote      String?
+  createdAt      DateTime      @default(now())
+
+  @@index([type, reviewed])
+}
+
+model MadoKnowledge {
+  id        String   @id @default(cuid())
+  question  Json
+  answer    Json
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  seedKey   String?  @unique
+  updatedAt DateTime @updatedAt
+}
+
+model MadoLog {
+  id           String   @id @default(cuid())
+  sessionId    String
+  locale       String
+  userText     String /// PII-redacted
+  assistantText String? /// PII-redacted
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  flagged      String? /// e.g. PII, OFF_TOPIC, BUDGET
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([sessionId])
+}
+
+model MadoUsage {
+  month        String @id /// YYYY-MM
+  inputTokens  Int    @default(0)
+  outputTokens Int    @default(0)
+}

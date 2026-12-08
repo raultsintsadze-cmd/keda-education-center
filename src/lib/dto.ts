@@ -1,0 +1,81 @@
+import "server-only";
+import type { CourseWithGroups, GroupWithIntake } from "./catalog";
+import { courseState } from "./catalog";
+import { lines, tr } from "./i18n-text";
+import { formatDate, formatDateTimeLong } from "./time";
+
+export interface GroupDTO {
+  id: string;
+  label: string;
+  fee: number | null;
+  sessionLengthMin: number | null;
+  timetable: string;
+  startDate: string;
+  venue: string;
+  instructor: string;
+  delivery: "IN_PERSON" | "ONLINE" | "HYBRID";
+  state: "SCHEDULED" | "OPEN" | "CLOSED" | "FULL" | "DRAFT";
+  seatsLeft: number | null;
+  opensAt: string;
+  closesAt: string;
+  requiresPlacementTest: boolean;
+  minGrade: number | null;
+  maxGrade: number | null;
+}
+
+export interface CourseDTO {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  outcome: string;
+  type: "PAID" | "FREE";
+  audiences: string[];
+  requiresPlacementTest: boolean;
+  durationMonths: number | null;
+  meetingsPerMonth: number | null;
+  sessionsPerWeek: number | null;
+  state: "OPEN" | "FULL" | "SCHEDULED" | "CLOSED";
+  needsReview: boolean;
+  groups: GroupDTO[];
+}
+
+export function groupDTO(g: GroupWithIntake, locale: string): GroupDTO {
+  return {
+    id: g.id,
+    label: tr(g.label, locale),
+    fee: g.feeMonthly,
+    sessionLengthMin: g.sessionLengthMin,
+    timetable: tr(g.timetable, locale),
+    startDate: g.startDate ? formatDate(g.startDate, locale) : "",
+    venue: tr(g.venue, locale),
+    instructor: g.instructor ?? "",
+    delivery: g.deliveryFormat,
+    state: g.intake.state,
+    seatsLeft: g.intake.seatsLeft,
+    opensAt: g.intake.opensAt ? formatDateTimeLong(g.intake.opensAt, locale, true) : "",
+    closesAt: g.intake.closesAt ? formatDateTimeLong(g.intake.closesAt, locale, true) : "",
+    requiresPlacementTest: g.requiresPlacementTest,
+    minGrade: g.minGrade,
+    maxGrade: g.maxGrade,
+  };
+}
+
+export function courseDTO(c: CourseWithGroups, locale: string): CourseDTO {
+  return {
+    id: c.id,
+    slug: c.slug,
+    title: tr(c.title, locale),
+    summary: tr(c.summary, locale),
+    outcome: c.outcomesReviewed ? lines(c.outcomes, locale)[0] ?? "" : "",
+    type: c.type,
+    audiences: c.audiences,
+    requiresPlacementTest: c.requiresPlacementTest,
+    durationMonths: c.durationMonths,
+    meetingsPerMonth: c.meetingsPerMonth,
+    sessionsPerWeek: c.sessionsPerWeek,
+    state: courseState(c),
+    needsReview: locale !== "ka" && c.needsReview,
+    groups: c.groups.map((g) => groupDTO(g, locale)),
+  };
+}
