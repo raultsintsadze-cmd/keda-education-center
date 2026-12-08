@@ -65,6 +65,7 @@ export async function cleanupE2E() {
 }
 
 export async function fillRegistration(page: Page, opts: { minor?: boolean; firstName?: string; phone?: string } = {}) {
+  await waitForPreselection(page);
   await page.getByTestId("next-step").click();
   await page.locator('input[name="firstName"]').fill(opts.firstName ?? "ტესტი");
   await page.locator('input[name="lastName"]').fill(`სინთეტიკური${Date.now() % 100000}`);
@@ -80,6 +81,11 @@ export async function fillRegistration(page: Page, opts: { minor?: boolean; firs
   await page.locator("#consent").check();
   await page.getByTestId("next-step").click();
   await page.getByTestId("submit-registration").waitFor();
+}
+
+/** ?group= is applied after hydration; wait for it before using the form. */
+export async function waitForPreselection(page: Page) {
+  await page.locator("input[data-group-id]:checked").first().waitFor({ state: "attached" });
 }
 
 export async function adminLogin(page: Page) {

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { adminLogin, cleanupE2E, db, fillRegistration, makeGroup } from "./helpers";
+import { adminLogin, cleanupE2E, db, fillRegistration, makeGroup, waitForPreselection } from "./helpers";
 
 test.afterAll(async () => {
   await cleanupE2E();
@@ -46,6 +46,7 @@ test.describe("registration", () => {
   test("minors must give guardian details @mobile", async ({ page }) => {
     const { group } = await makeGroup({ state: "OPEN" });
     await page.goto(`/ka/register?group=${group.id}`);
+    await waitForPreselection(page);
     await page.getByTestId("next-step").click();
     await page.locator('input[name="ageBand"][value="UNDER_18"]').check({ force: true });
     await expect(page.getByTestId("guardian-fields")).toBeVisible();
