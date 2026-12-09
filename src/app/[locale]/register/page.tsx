@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "register" });
-  return { title: t("title"), alternates: alternates(locale, "/register"), robots: { index: false } };
+  return { title: t("title"), alternates: alternates(locale, "/register") };
 }
 
 export default async function RegisterPage({

@@ -30,7 +30,8 @@ export async function Footer({ locale, settings }: { locale: string; settings: S
                 </Link>
               </li>
             ))}
-            <li>
+            {/* „კონფიდენციალურობის პოლიტიკა“ is one long word: give it the full row so it never overflows on 360px phones. */}
+            <li className="col-span-2">
               <Link href="/privacy" className="text-white underline-offset-4 underline min-h-11 inline-flex items-center">{t("privacy")}</Link>
             </li>
           </ul>

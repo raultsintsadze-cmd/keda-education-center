@@ -47,12 +47,12 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
 
       <section className="mt-12" aria-labelledby="chart-title">
         <h2 id="chart-title" className="text-h2">{t("chartTitle")}</h2>
-        <div className="mt-3 flex gap-4 text-sm">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <span className="flex items-center gap-2"><span aria-hidden className="h-3 w-3 rounded-sm bg-forest" />{t("trained")}</span>
           <span className="flex items-center gap-2"><span aria-hidden className="h-3 w-3 rounded-sm bg-ochre" />{t("participants")}</span>
         </div>
         {/* Decorative bar chart; the table below carries the same data for assistive tech. */}
-        <div aria-hidden className="mt-4 overflow-x-auto">
+        <div aria-hidden className="relative mt-4 overflow-x-auto">
           <div className="flex h-64 min-w-[36rem] items-end gap-3 border-b border-line">
             {stats.map((s) => (
               <div key={s.year} className="flex flex-1 flex-col items-center gap-1">
@@ -65,7 +65,7 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
             ))}
           </div>
         </div>
-        <div className="mt-6 overflow-x-auto">
+        <div className="relative mt-6 overflow-x-auto">
           <table className="w-full min-w-[28rem] border-collapse text-left">
             <caption className="text-left text-muted mb-2">{t("tableCaption")}</caption>
             <thead>

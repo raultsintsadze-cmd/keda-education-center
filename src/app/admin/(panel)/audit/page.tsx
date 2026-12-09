@@ -36,7 +36,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </div>
         <button className="btn btn-primary" type="submit">ფილტრი</button>
       </form>
-      <div className="overflow-x-auto rounded-lg border border-line bg-white">
+      <div className="relative overflow-x-auto rounded-lg border border-line bg-white">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <thead className="bg-forest-tint">
             <tr><th className="p-2">დრო</th><th className="p-2">ვინ</th><th className="p-2">ქმედება</th><th className="p-2">ობიექტი</th></tr>

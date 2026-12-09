@@ -137,7 +137,7 @@ export default async function Registrations({ searchParams }: { searchParams: Pr
 
       <form id="bulk" action={bulkStatus}>
         <input type="hidden" name="back" value={back} />
-        <div className="overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="relative overflow-x-auto rounded-lg border border-line bg-white">
           <table className="w-full min-w-[56rem] text-left text-sm">
             <thead className="bg-forest-tint">
               <tr>

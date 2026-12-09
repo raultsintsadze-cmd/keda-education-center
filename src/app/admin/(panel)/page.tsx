@@ -8,8 +8,9 @@ import { fmtAdmin, intakeBadge, intakeLabel, statusBadge, statusLabel } from "@/
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ forbidden?: string }> }) {
   await requireUser();
+  const { forbidden } = await searchParams;
   await syncIntakeStates();
   const now = new Date();
   // Midnight in Tbilisi (UTC+4, no DST).
@@ -54,6 +55,11 @@ export default async function Dashboard() {
   return (
     <div className="space-y-8">
       <h1 className="font-serif text-3xl font-semibold">მთავარი</h1>
+      {forbidden && (
+        <p role="alert" className="rounded-md border-l-4 border-danger bg-danger-tint p-3" data-testid="forbidden">
+          ეს გვერდი მხოლოდ ადმინისტრატორისთვისაა.
+        </p>
+      )}
 
       {(failedMail > 0 || unreviewed[0] + unreviewed[1] > 0) && (
         <div className="space-y-2">
@@ -108,7 +114,7 @@ export default async function Dashboard() {
 
       <section aria-labelledby="fill">
         <h2 id="fill" className="mb-3 font-serif text-xl font-semibold">ჯგუფების შევსება</h2>
-        <div className="overflow-x-auto rounded-lg border border-line bg-white">
+        <div className="relative overflow-x-auto rounded-lg border border-line bg-white">
           <table className="w-full text-left text-sm">
             <thead className="bg-forest-tint">
               <tr>

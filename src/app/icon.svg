@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Placeholder mark until the center's logo is supplied: forest square, ochre notebook-margin line, ivory "K". -->
+  <rect width="64" height="64" rx="14" fill="#155849"/>
+  <rect x="14" y="10" width="4" height="44" rx="2" fill="#E8B968"/>
+  <path d="M26 14h7v15l13-15h9L40.5 30.5 56 50h-9L36 35.5 33 39v11h-7z" fill="#FAF8F2"/>
+</svg>

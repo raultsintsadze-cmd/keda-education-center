@@ -11,6 +11,7 @@ export async function requireUser(role?: "ADMIN"): Promise<StaffUser> {
   if (!session?.user?.id) redirect("/admin/login");
   const user = await db.user.findUnique({ where: { id: session.user.id } });
   if (!user || !user.active) redirect("/admin/login");
-  if (role === "ADMIN" && user.role !== "ADMIN") throw new Error("FORBIDDEN");
+  // Staff who open an admin-only page (or post to an admin-only action) go back to the dashboard with a notice.
+  if (role === "ADMIN" && user.role !== "ADMIN") redirect("/admin?forbidden=1");
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }

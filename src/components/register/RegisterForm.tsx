@@ -135,7 +135,8 @@ export function RegisterForm({
       const stepErrors: { path: PropertyKey[]; message: string }[] = r.success
         ? []
         : r.error.issues.filter((i) => STEP2_FIELDS.includes(i.path[0] as FieldPath<RegistrationInput>));
-      if (getValues("consent") !== true) stepErrors.push({ path: ["consent"], message: "consent" });      form.clearErrors();
+      if (getValues("consent") !== true) stepErrors.push({ path: ["consent"], message: "consent" });
+      form.clearErrors();
       if (stepErrors.length === 0) {
         setStep(3);
         return;

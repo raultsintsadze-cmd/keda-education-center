@@ -6,7 +6,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const staticPaths = ["", "/courses", "/about", "/programs", "/achievements", "/news", "/documents", "/contact", "/privacy", "/community/learn", "/community/teach"];
+  const staticPaths = ["", "/courses", "/register", "/about", "/programs", "/achievements", "/news", "/documents", "/contact", "/privacy", "/community/learn", "/community/teach"];
   const [courses, posts] = await Promise.all([
     db.course.findMany({ where: { published: true }, select: { slug: true, updatedAt: true } }).catch(() => []),
     db.newsPost.findMany({ where: { published: true }, select: { slug: true, publishedAt: true } }).catch(() => []),

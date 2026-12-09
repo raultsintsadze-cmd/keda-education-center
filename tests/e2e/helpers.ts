@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
+import bcrypt from "bcryptjs";
 import type { Page } from "@playwright/test";
 
 config({ path: ".env.development.local", quiet: true });
@@ -62,13 +63,20 @@ export async function cleanupE2E() {
   await db.courseGroup.deleteMany({ where: { id: { in: gids } } });
   await db.course.deleteMany({ where: { id: { in: ids } } });
   await db.communitySubmission.deleteMany({ where: { topic: { startsWith: "E2E" } } });
+  // Manual registrations are made from the admin panel and tagged by last name.
+  await db.application.deleteMany({ where: { lastName: { startsWith: "E2E" } } });
+  await db.user.updateMany({ where: { email: "e2e-staff@example.test" }, data: { active: false } });
 }
 
-export async function fillRegistration(page: Page, opts: { minor?: boolean; firstName?: string; phone?: string } = {}) {
+export async function fillRegistration(
+  page: Page,
+  opts: { minor?: boolean; firstName?: string; lastName?: string; phone?: string; extraGroupIds?: string[] } = {},
+) {
   await waitForPreselection(page);
+  for (const id of opts.extraGroupIds ?? []) await page.locator(`input[data-group-id="${id}"]`).check();
   await page.getByTestId("next-step").click();
   await page.locator('input[name="firstName"]').fill(opts.firstName ?? "ტესტი");
-  await page.locator('input[name="lastName"]').fill(`სინთეტიკური${Date.now() % 100000}`);
+  await page.locator('input[name="lastName"]').fill(opts.lastName ?? `სინთეტიკური${Date.now() % 100000}`);
   await page.locator('input[name="phone"]').fill(opts.phone ?? `5${String(Date.now()).slice(-8)}`);
   await page.locator(`input[name="ageBand"][value="${opts.minor ? "UNDER_18" : "AGE_18_35"}"]`).check({ force: true });
   if (opts.minor) {
@@ -89,9 +97,27 @@ export async function waitForPreselection(page: Page) {
 }
 
 export async function adminLogin(page: Page) {
+  await loginAs(page, process.env.ADMIN_EMAIL!, process.env.ADMIN_PASSWORD!);
+}
+
+export async function loginAs(page: Page, email: string, password: string) {
   await page.goto("/admin/login");
-  await page.getByLabel("ელფოსტა").fill(process.env.ADMIN_EMAIL!);
-  await page.getByLabel("პაროლი").fill(process.env.ADMIN_PASSWORD!);
+  await page.getByLabel("ელფოსტა").fill(email);
+  await page.getByLabel("პაროლი").fill(password);
   await page.getByRole("button", { name: "შესვლა" }).click();
   await page.waitForURL(/\/admin$/);
+}
+
+export const STAFF_EMAIL = "e2e-staff@example.test";
+
+/** A synthetic STAFF account (role restrictions test). Password is generated per run and never stored. */
+export async function makeStaff() {
+  const password = `e2e-${Math.random().toString(36).slice(2)}-${Date.now()}`;
+  const passwordHash = await bcrypt.hash(password, 10);
+  await db.user.upsert({
+    where: { email: STAFF_EMAIL },
+    create: { email: STAFF_EMAIL, name: "E2E თანამშრომელი", role: "STAFF", passwordHash, active: true },
+    update: { passwordHash, active: true, role: "STAFF", failedLogins: 0, lockedUntil: null },
+  });
+  return { email: STAFF_EMAIL, password };
 }
