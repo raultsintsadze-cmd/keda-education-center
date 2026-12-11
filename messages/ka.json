@@ -127,7 +127,13 @@
     "noGroups": "ამ კურსზე ჯგუფი ჯერ არ არის დაგეგმილი. დაგვიკავშირდით და გაცნობებთ.",
     "online": "ონლაინ",
     "inPerson": "ადგილზე",
-    "hybrid": "შერეული"
+    "hybrid": "შერეული",
+    "photos": "ფოტოები",
+    "photoEnlarge": "ფოტოს გადიდება: {alt}",
+    "photoPrev": "წინა ფოტო",
+    "photoNext": "შემდეგი ფოტო",
+    "photoClose": "დახურვა",
+    "photoCounter": "{n} / {total}"
   },
   "register": {
     "title": "კურსზე რეგისტრაცია",

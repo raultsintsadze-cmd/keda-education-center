@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Check, Plus } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -8,8 +9,9 @@ import type { CourseDTO } from "@/lib/dto";
 import { IntakeDetail, IntakeLabel } from "./IntakeLabel";
 import { useSelection } from "./selection";
 import { usePriceText } from "./Price";
+import { ThreadMark } from "@/components/site/Illustrations";
 
-export function CourseCard({ course, phone: _phone }: { course: CourseDTO; phone: string }) {
+export function CourseCard({ course, phone: _phone, priority = false }: { course: CourseDTO; phone: string; priority?: boolean }) {
   const t = useTranslations("courses");
   const c = useTranslations("common");
   const it = useTranslations("intake");
@@ -25,6 +27,25 @@ export function CourseCard({ course, phone: _phone }: { course: CourseDTO; phone
 
   return (
     <article className="flex w-full flex-col rounded-lg border border-line bg-white p-5 shadow-[0_1px_0_#ddd6c6]">
+      {/* Fixed aspect box: the photo never shifts the layout. Cards without a photo keep the grid even on wider screens. */}
+      {course.cover ? (
+        <div className="relative -mx-5 -mt-5 mb-4 aspect-[16/9] overflow-hidden rounded-t-lg bg-forest-tint sm:aspect-[4/3]">
+          <Image
+            src={course.cover.url}
+            alt={course.cover.alt}
+            fill
+            sizes="(min-width: 1024px) 31vw, (min-width: 640px) 46vw, 100vw"
+            placeholder={course.cover.blurDataUrl ? "blur" : "empty"}
+            blurDataURL={course.cover.blurDataUrl ?? undefined}
+            priority={priority}
+            className="object-cover"
+          />
+        </div>
+      ) : (
+        <div aria-hidden className="-mx-5 -mt-5 mb-4 hidden aspect-[4/3] items-center justify-center rounded-t-lg bg-forest-tint sm:flex">
+          <ThreadMark className="h-6 w-28 opacity-70" />
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <span className={`badge ${course.type === "FREE" ? "badge-free" : "badge-paid"}`}>
           {priceText(course)}

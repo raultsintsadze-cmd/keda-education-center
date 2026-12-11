@@ -20,6 +20,7 @@ export function I18nField({
   required = false,
   rows = 4,
   hint,
+  idPrefix = "",
 }: {
   name: string;
   label: string;
@@ -28,6 +29,8 @@ export function I18nField({
   required?: boolean;
   rows?: number;
   hint?: string;
+  /** Keeps ids unique when the same field name appears several times on one page. */
+  idPrefix?: string;
 }) {
   const [tab, setTab] = useState<"ka" | "en" | "de">("ka");
   const [vals, setVals] = useState({ ka: value?.ka ?? "", en: value?.en ?? "", de: value?.de ?? "" });
@@ -57,10 +60,10 @@ export function I18nField({
       </div>
       {LANGS.map((l) => (
         <div key={l.code} hidden={tab !== l.code}>
-          <label className="sr-only" htmlFor={`${name}.${l.code}`}>{`${label} (${l.label})`}</label>
+          <label className="sr-only" htmlFor={`${idPrefix}${name}.${l.code}`}>{`${label} (${l.label})`}</label>
           {multiline ? (
             <textarea
-              id={`${name}.${l.code}`}
+              id={`${idPrefix}${name}.${l.code}`}
               name={`${name}.${l.code}`}
               rows={rows}
               className="input"
@@ -70,7 +73,7 @@ export function I18nField({
             />
           ) : (
             <input
-              id={`${name}.${l.code}`}
+              id={`${idPrefix}${name}.${l.code}`}
               name={`${name}.${l.code}`}
               className="input"
               value={vals[l.code]}

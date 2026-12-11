@@ -26,6 +26,8 @@ const csp = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
+    // Course photos are stored as 1600px WebP in Blob; the optimizer serves AVIF/WebP at the right width.
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
   experimental: {

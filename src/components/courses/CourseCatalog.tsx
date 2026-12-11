@@ -101,9 +101,9 @@ export function CourseCatalog({ courses, phone }: { courses: CourseDTO[]; phone:
         </div>
       ) : (
         <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((c) => (
+          {shown.map((c, i) => (
             <li key={c.id} className="flex">
-              <CourseCard course={c} phone={phone} />
+              <CourseCard course={c} phone={phone} priority={i < 2 && Boolean(c.cover)} />
             </li>
           ))}
         </ul>

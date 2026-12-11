@@ -13,6 +13,8 @@ import { CourseCard } from "@/components/courses/CourseCard";
 import { SelectionBar } from "@/components/courses/SelectionBar";
 import { Counter } from "@/components/site/Counter";
 import { alternates } from "@/lib/seo";
+import Image from "next/image";
+import { getHeroPhoto } from "@/lib/course-media";
 
 export const revalidate = 60;
 
@@ -34,6 +36,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     db.partner.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
   const dtos = courses.map((c) => courseDTO(c, locale));
+  const hero = await getHeroPhoto(settings.heroMediaId, locale);
   const open = dtos.filter((c) => c.state === "OPEN" || c.state === "FULL").slice(0, 3);
   const trained = stats.reduce((s, r) => s + (r.trained ?? 0), 0);
   const participants = stats.reduce((s, r) => s + (r.participants ?? 0), 0);
@@ -56,8 +59,22 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             </a>
           </div>
         </div>
-        <div className="lg:col-span-7 overflow-hidden rounded-lg border border-line aspect-[16/10] lg:aspect-[7/5]">
-          <HeroIllustration title={t("illustrationAlt")} />
+        <div className="relative lg:col-span-7 overflow-hidden rounded-lg border border-line bg-forest-tint aspect-[16/10] lg:aspect-[7/5]">
+          {/* An approved course photo when one is chosen in admin; the illustration otherwise. */}
+          {hero ? (
+            <Image
+              src={hero.url}
+              alt={hero.alt}
+              fill
+              priority
+              sizes="(min-width: 1280px) 700px, (min-width: 1024px) 56vw, 100vw"
+              placeholder={hero.blurDataUrl ? "blur" : "empty"}
+              blurDataURL={hero.blurDataUrl ?? undefined}
+              className="object-cover"
+            />
+          ) : (
+            <HeroIllustration title={t("illustrationAlt")} />
+          )}
         </div>
       </section>
 

@@ -3,6 +3,7 @@ import type { CourseWithGroups, GroupWithIntake } from "./catalog";
 import { courseState } from "./catalog";
 import { lines, tr } from "./i18n-text";
 import { formatDate, formatDateTimeLong } from "./time";
+import { publicPhoto, type PublicPhoto } from "./course-media";
 
 export interface GroupDTO {
   id: string;
@@ -39,6 +40,8 @@ export interface CourseDTO {
   needsReview: boolean;
   /** Monthly fee range for cards: from published groups, else the course's indicative price. null = unknown. */
   price: { min: number; max: number; indicative: boolean } | null;
+  /** Cover photo (consent confirmed), or null for the illustrated fallback. */
+  cover: PublicPhoto | null;
   groups: GroupDTO[];
 }
 
@@ -79,8 +82,15 @@ export function courseDTO(c: CourseWithGroups, locale: string): CourseDTO {
     state: courseState(c),
     needsReview: locale !== "ka" && c.needsReview,
     price: coursePrice(c),
+    cover: coverOf(c, locale),
     groups: c.groups.map((g) => groupDTO(g, locale)),
   };
+}
+
+/** The marked cover, else the first public photo. */
+function coverOf(c: CourseWithGroups, locale: string): PublicPhoto | null {
+  const m = c.media.find((x) => x.isCover) ?? c.media[0];
+  return m ? publicPhoto(m, locale) : null;
 }
 
 function coursePrice(c: CourseWithGroups): CourseDTO["price"] {

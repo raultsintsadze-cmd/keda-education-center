@@ -6,7 +6,10 @@ import { getSettings } from "@/lib/settings";
 import { lines, tr } from "@/lib/i18n-text";
 import { alternates, siteUrl } from "@/lib/seo";
 import { db } from "@/lib/db";
+import Image from "next/image";
 import { GroupPicker } from "@/components/courses/GroupPicker";
+import { CourseGallery } from "@/components/courses/CourseGallery";
+import { publicPhoto } from "@/lib/course-media";
 import { Link } from "@/i18n/navigation";
 
 export const revalidate = 60;
@@ -55,6 +58,7 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
   const it = await getTranslations("intake");
   const settings = await getSettings();
   const dto = courseDTO(course, locale);
+  const photos = course.media.map((m) => publicPhoto(m, locale));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -88,6 +92,20 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
           <h1 className="text-display">{dto.title}</h1>
           {dto.needsReview && <p className="mt-2 badge badge-scheduled">{common("needsReview")}</p>}
           {dto.summary && <p className="mt-4 text-lg text-muted max-w-prose">{dto.summary}</p>}
+          {dto.cover && (
+            <div className="relative mt-6 aspect-[3/2] overflow-hidden rounded-lg border border-line bg-forest-tint">
+              <Image
+                src={dto.cover.url}
+                alt={dto.cover.alt}
+                fill
+                priority
+                sizes="(min-width: 1024px) 56vw, 100vw"
+                placeholder={dto.cover.blurDataUrl ? "blur" : "empty"}
+                blurDataURL={dto.cover.blurDataUrl ?? undefined}
+                className="object-cover"
+              />
+            </div>
+          )}
         </div>
         {/* Rendered once: on phones it sits right under the title, on wide screens it is a sticky side column. */}
         <aside id="enroll" className="scroll-mt-24 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
@@ -115,6 +133,7 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
             {tr(course.accessibility, locale) && (<div><dt className="text-sm text-muted">{t("accessibility")}</dt><dd className="font-semibold">{tr(course.accessibility, locale)}</dd></div>)}
           </dl>
           <Section title={t("notes")} text={tr(course.notes, locale)} />
+          <CourseGallery photos={photos} title={t("photos")} />
         </div>
       </div>
       {(dto.state === "OPEN" || dto.state === "FULL") && (

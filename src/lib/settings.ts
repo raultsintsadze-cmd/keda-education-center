@@ -25,6 +25,8 @@ export interface SiteSettings {
   history: I18nText;
   heroTitle: I18nText;
   heroSubtitle: I18nText;
+  /** CourseMedia id shown as the home page hero photo; "" = the illustration. */
+  heroMediaId: string;
   retentionYears: number;
   reportSuppressionThreshold: number;
   madoEnabled: boolean;
@@ -67,6 +69,7 @@ export const defaultSettings: SiteSettings = {
     en: "Find a practical course, join a gathering or suggest a topic for your village.",
     de: "Finde einen praxisnahen Kurs, komm zu einem Treffen oder schlage ein Thema für dein Dorf vor.",
   },
+  heroMediaId: "",
   retentionYears: 3,
   reportSuppressionThreshold: 5,
   madoEnabled: true,

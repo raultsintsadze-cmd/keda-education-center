@@ -1,10 +1,13 @@
 import "server-only";
 import { db } from "./db";
 import { computeIntake, SEAT_STATUSES, type IntakeResult } from "./intake";
-import type { Course, CourseGroup } from "@/generated/prisma/client";
+import type { Course, CourseGroup, CourseMedia } from "@/generated/prisma/client";
 
 export type GroupWithIntake = CourseGroup & { intake: IntakeResult };
-export type CourseWithGroups = Course & { groups: GroupWithIntake[] };
+export type CourseWithGroups = Course & { groups: GroupWithIntake[]; media: CourseMedia[] };
+
+/** Public photos only: consent confirmed; cover first, then the gallery order. */
+const publicMedia = { where: { consentConfirmed: true }, orderBy: [{ isCover: "desc" as const }, { sortOrder: "asc" as const }, { createdAt: "asc" as const }] };
 
 export async function reservedSeatsByGroup(groupIds: string[]): Promise<Map<string, number>> {
   if (groupIds.length === 0) return new Map();
@@ -25,7 +28,7 @@ export async function getPublicCourses(): Promise<CourseWithGroups[]> {
   const courses = await db.course.findMany({
     where: { published: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    include: { groups: { where: { intakeState: { not: "DRAFT" } }, orderBy: [{ sortOrder: "asc" }, { startDate: "asc" }] } },
+    include: { groups: { where: { intakeState: { not: "DRAFT" } }, orderBy: [{ sortOrder: "asc" }, { startDate: "asc" }] }, media: publicMedia },
   });
   const reserved = await reservedSeatsByGroup(courses.flatMap((c) => c.groups.map((g) => g.id)));
   const now = new Date();
@@ -35,7 +38,7 @@ export async function getPublicCourses(): Promise<CourseWithGroups[]> {
 export async function getPublicCourse(slug: string): Promise<CourseWithGroups | null> {
   const c = await db.course.findFirst({
     where: { slug, published: true },
-    include: { groups: { where: { intakeState: { not: "DRAFT" } }, orderBy: [{ sortOrder: "asc" }, { startDate: "asc" }] } },
+    include: { groups: { where: { intakeState: { not: "DRAFT" } }, orderBy: [{ sortOrder: "asc" }, { startDate: "asc" }] }, media: publicMedia },
   });
   if (!c) return null;
   const reserved = await reservedSeatsByGroup(c.groups.map((g) => g.id));

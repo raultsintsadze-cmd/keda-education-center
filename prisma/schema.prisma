@@ -138,6 +138,31 @@ model Course {
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
   groups                CourseGroup[]
+  media                 CourseMedia[]
+}
+
+/// Course photos. Only rows with consentConfirmed = true are shown on the public site.
+/// Files live in Vercel Blob: a 1600px WebP (+ AVIF) and a 400px WebP thumbnail, metadata stripped.
+model CourseMedia {
+  id               String   @id @default(cuid())
+  courseId         String
+  course           Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  url              String /// 1600px WebP
+  avifUrl          String?
+  thumbUrl         String /// 400px WebP
+  width            Int
+  height           Int
+  blurDataUrl      String? /// tiny inline placeholder, avoids layout shift while loading
+  alt              Json /// {ka,en,de}, descriptive, no names of people
+  isCover          Boolean  @default(false)
+  sortOrder        Int      @default(0)
+  consentConfirmed Boolean  @default(false)
+  sourceHash       String? /// sha256 of the original file (duplicate guard)
+  seedKey          String?  @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([courseId, sortOrder])
 }
 
 model CourseGroup {

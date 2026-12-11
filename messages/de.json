@@ -127,7 +127,13 @@
     "noGroups": "Für diesen Kurs ist noch keine Gruppe geplant. Melde dich bei uns, wir informieren dich.",
     "online": "Online",
     "inPerson": "Vor Ort",
-    "hybrid": "Hybrid"
+    "hybrid": "Hybrid",
+    "photos": "Fotos",
+    "photoEnlarge": "Foto vergrößern: {alt}",
+    "photoPrev": "Vorheriges Foto",
+    "photoNext": "Nächstes Foto",
+    "photoClose": "Schließen",
+    "photoCounter": "{n} / {total}"
   },
   "register": {
     "title": "Zum Kurs anmelden",

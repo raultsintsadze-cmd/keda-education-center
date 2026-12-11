@@ -6,6 +6,9 @@ import { tr } from "@/lib/i18n-text";
 import { Flash, I18nField, SubmitButton } from "@/components/admin/ui";
 import { createGroup, duplicateCourse, saveCourse } from "../actions";
 import { intakeLabel } from "@/lib/admin-labels";
+import { getSettingsFresh } from "@/lib/settings";
+import { PhotoUploader } from "@/components/admin/PhotoUploader";
+import { deleteCoursePhoto, moveCoursePhoto, saveCoursePhoto, setCoursePhotoCover, setHeroPhoto } from "../media-actions";
 
 type I18n = { ka?: string; en?: string; de?: string };
 
@@ -20,7 +23,8 @@ export default async function CourseEditor({
   const { id } = await params;
   const sp = await searchParams;
   const isNew = id === "new";
-  const c = isNew ? null : await db.course.findUnique({ where: { id }, include: { groups: { orderBy: { sortOrder: "asc" } } } });
+  const c = isNew ? null : await db.course.findUnique({ where: { id }, include: { groups: { orderBy: { sortOrder: "asc" } }, media: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } } });
+  const heroId = isNew ? "" : (await getSettingsFresh()).heroMediaId;
   if (!isNew && !c) notFound();
   const j = (v: unknown) => (v ?? undefined) as I18n | undefined;
 
@@ -30,7 +34,7 @@ export default async function CourseEditor({
         <Link href="/admin/courses" className="link">← კურსები</Link>
       </p>
       <h1 className="mb-4 font-serif text-3xl font-semibold">{isNew ? "ახალი კურსი" : tr(c!.title, "ka")}</h1>
-      <Flash ok={sp.ok === "duplicated" ? "კურსის ასლი შეიქმნა (არ არის გამოქვეყნებული)." : sp.ok ? "შენახულია." : undefined} error={sp.error} />
+      <Flash ok={sp.ok === "duplicated" ? "კურსის ასლი შეიქმნა (არ არის გამოქვეყნებული)." : sp.ok === "photo-deleted" ? "ფოტო წაიშალა." : sp.ok ? "შენახულია." : undefined} error={sp.error} />
 
       <form action={saveCourse} className="space-y-4">
         {!isNew && <input type="hidden" name="id" value={c!.id} />}
@@ -113,6 +117,51 @@ export default async function CourseEditor({
 
       {!isNew && (
         <>
+          <section id="photos" className="mt-10 scroll-mt-6" aria-labelledby="photos-h">
+            <h2 id="photos-h" className="mb-1 font-serif text-2xl font-semibold">ფოტოები</h2>
+            <p className="mb-3 text-sm text-muted">
+              საიტზე ჩანს მხოლოდ ფოტო, რომელზეც „თანხმობა დადასტურებულია“ მონიშნულია. პირველი არის ყდა (ბარათზე და კურსის გვერდზე), დანარჩენი — გალერეა ამ რიგით.
+              ალტერნატიული ტექსტი აღწერს რა ხდება ფოტოზე; ადამიანების სახელებს ნუ დაწერ. ატვირთვისას მეტამონაცემები (GPS, EXIF) იშლება.
+            </p>
+            <ul className="mb-4 space-y-4">
+              {c!.media.map((m, n) => (
+                <li key={m.id} className="rounded-lg border border-line bg-white p-4">
+                  <div className="flex flex-wrap items-start gap-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={m.thumbUrl} alt="" width={200} height={Math.round((200 * m.height) / m.width)} className="rounded border border-line" />
+                    <div className="flex flex-wrap gap-2 text-sm">
+                      {m.isCover && <span className="badge badge-open">ყდა</span>}
+                      {heroId === m.id && <span className="badge badge-scheduled">მთავარი გვერდის ფოტო</span>}
+                      {!m.consentConfirmed && <span className="badge bg-danger-tint text-danger">არ ჩანს საიტზე — თანხმობა არ არის მონიშნული</span>}
+                      <span className="text-muted">#{n + 1} · {m.width}×{m.height}</span>
+                    </div>
+                  </div>
+                  <form action={saveCoursePhoto} className="mt-3 space-y-3">
+                    <input type="hidden" name="id" value={m.id} />
+                    <I18nField name="alt" idPrefix={`p${n}-`} label="ალტერნატიული ტექსტი (აღწერა)" value={j(m.alt)} />
+                    <label className="flex min-h-11 items-center gap-2">
+                      <input type="checkbox" name="consentConfirmed" defaultChecked={m.consentConfirmed} className="size-5" /> თანხმობა დადასტურებულია
+                    </label>
+                    <SubmitButton className="btn btn-secondary">შენახვა</SubmitButton>
+                  </form>
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+                    <form action={moveCoursePhoto}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="dir" value="up" /><SubmitButton className="btn btn-ghost">↑ მაღლა</SubmitButton></form>
+                    <form action={moveCoursePhoto}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="dir" value="down" /><SubmitButton className="btn btn-ghost">↓ დაბლა</SubmitButton></form>
+                    {!m.isCover && <form action={setCoursePhotoCover}><input type="hidden" name="id" value={m.id} /><SubmitButton className="btn btn-ghost">ყდად დაყენება</SubmitButton></form>}
+                    <form action={setHeroPhoto}>
+                      <input type="hidden" name="id" value={m.id} />
+                      {heroId === m.id && <input type="hidden" name="clear" value="1" />}
+                      <SubmitButton className="btn btn-ghost">{heroId === m.id ? "მთავარიდან მოხსნა (ილუსტრაცია)" : "მთავარ გვერდზე"}</SubmitButton>
+                    </form>
+                    <form action={deleteCoursePhoto}><input type="hidden" name="id" value={m.id} /><SubmitButton className="btn btn-ghost text-danger" confirm="წაიშალოს ფოტო? ფაილი საცავიდანაც წაიშლება.">წაშლა</SubmitButton></form>
+                  </div>
+                </li>
+              ))}
+              {c!.media.length === 0 && <li className="rounded-lg border border-line bg-white p-3 text-muted">ფოტოები არ არის.</li>}
+            </ul>
+            <PhotoUploader courseId={c!.id} />
+          </section>
+
           <section className="mt-10" aria-labelledby="groups">
             <h2 id="groups" className="mb-3 font-serif text-2xl font-semibold">ჯგუფები</h2>
             <ul className="mb-4 divide-y divide-line rounded-lg border border-line bg-white">

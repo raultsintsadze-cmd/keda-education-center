@@ -127,7 +127,13 @@
     "noGroups": "No group is scheduled for this course yet. Contact us and we will let you know.",
     "online": "Online",
     "inPerson": "In person",
-    "hybrid": "Hybrid"
+    "hybrid": "Hybrid",
+    "photos": "Photos",
+    "photoEnlarge": "Enlarge photo: {alt}",
+    "photoPrev": "Previous photo",
+    "photoNext": "Next photo",
+    "photoClose": "Close",
+    "photoCounter": "{n} / {total}"
   },
   "register": {
     "title": "Register for a course",

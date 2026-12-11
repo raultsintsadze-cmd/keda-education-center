@@ -10,3 +10,7 @@ playwright-report
 mail-sink
 *.tsbuildinfo
 next-env.d.ts
+
+# Original course photos and the private review sheet: never committed
+/media/
+/review/
