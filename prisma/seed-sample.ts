@@ -9,11 +9,14 @@ loadEnv({ path: ".env.local", quiet: true });
 
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { assertNotProductionDb } from "../src/lib/prod-guard";
 
-if (process.env.VERCEL_ENV === "production" || /neondb\?/.test(process.env.DATABASE_URL ?? "")) {
+// Sample data must never reach production, not even with PROD_OK=1.
+if (process.env.VERCEL_ENV === "production") {
   console.error("Refusing to load sample data into the production database.");
   process.exit(1);
 }
+assertNotProductionDb("seed-sample", { allowOverride: false });
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL! }) });
 const day = 86_400_000;

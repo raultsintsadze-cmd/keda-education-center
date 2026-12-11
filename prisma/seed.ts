@@ -7,6 +7,9 @@ import { config as loadEnv } from "dotenv";
 if (!process.env.VERCEL && process.env.NODE_ENV !== "production") loadEnv({ path: ".env.development.local", quiet: true });
 loadEnv({ path: ".env.local", quiet: true });
 
+import { assertNotProductionDb } from "../src/lib/prod-guard";
+assertNotProductionDb("seed");
+
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";

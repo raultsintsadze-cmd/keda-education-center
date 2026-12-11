@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { assertNotProductionDb } from "./src/lib/prod-guard";
+
+// next dev / next build / next start on a developer machine must not use the production database.
+assertNotProductionDb("next");
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 

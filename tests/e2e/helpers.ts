@@ -3,9 +3,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import bcrypt from "bcryptjs";
 import type { Page } from "@playwright/test";
+import { assertNotProductionDb } from "../../src/lib/prod-guard";
 
 config({ path: ".env.development.local", quiet: true });
-if (/neondb\?/.test(process.env.DATABASE_URL ?? "")) throw new Error("Refusing to run e2e tests against the production database");
+assertNotProductionDb("e2e tests", { allowOverride: false });
 
 export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
