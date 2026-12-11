@@ -11,7 +11,6 @@ test.afterAll(async () => {
 });
 
 test("admin uploads a photo; it goes public only with consent; metadata is stripped; delete removes it", async ({ page }) => {
-  test.setTimeout(180_000);
   const { course } = await makeGroup({ state: "OPEN" });
   fs.mkdirSync("test-results", { recursive: true });
   const file = `test-results/e2e-photo-${course.slug}.jpg`;

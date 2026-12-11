@@ -14,8 +14,9 @@
     "db:seed": "prisma db seed",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "test:e2e": "playwright test",
-    "i18n:check": "tsx scripts/check-i18n.ts"
+    "test:e2e": "npm run e2e:browsers && playwright test",
+    "i18n:check": "tsx scripts/check-i18n.ts",
+    "e2e:browsers": "playwright install chromium"
   },
   "author": "",
   "license": "ISC",

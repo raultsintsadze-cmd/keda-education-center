@@ -6,7 +6,9 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 90_000,
+  // Hard limits so a run can never hang: 60 s per test, 15 min for the whole run.
+  timeout: 60_000,
+  globalTimeout: 15 * 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
