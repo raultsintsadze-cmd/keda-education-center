@@ -13,7 +13,7 @@ export interface FieldDef {
 export interface ContentKind {
   key: string;
   label: string;
-  model: "newsPost" | "activity" | "project" | "teamMember" | "partner" | "document" | "yearStat" | "settlement" | "madoKnowledge";
+  model: "newsPost" | "activity" | "project" | "teamMember" | "partner" | "document" | "yearStat" | "historicalCertificate" | "settlement" | "madoKnowledge";
   titleField: string;
   orderBy: Record<string, "asc" | "desc">[];
   fields: FieldDef[];
@@ -106,7 +106,7 @@ export const contentKinds: ContentKind[] = [
     publicPaths: ["/[locale]", "/[locale]/about"],
     fields: [
       { name: "name", label: "სახელი", type: "i18n", required: true },
-      { name: "url", label: "ვებგვერდი", type: "text" },
+      { name: "url", label: "ვებგვერდი", type: "text", hint: "მხოლოდ გადამოწმებული, პარტნიორის ოფიციალური მისამართი (https://…). თუ არ იცი — დატოვე ცარიელი." },
       { name: "logoUrl", label: "ლოგო", type: "image" },
       { name: "sortOrder", label: "რიგი", type: "int" },
     ],
@@ -139,6 +139,21 @@ export const contentKinds: ContentKind[] = [
       { name: "trained", label: "გადამზადებული", type: "int" },
       { name: "participants", label: "მონაწილე", type: "int" },
       { name: "note", label: "შენიშვნა", type: "i18n" },
+    ],
+  },
+  {
+    key: "certificates",
+    label: "სერტიფიკატები (არქივი 2021–2025)",
+    model: "historicalCertificate",
+    titleField: "course",
+    orderBy: [{ sortOrder: "asc" }],
+    publicPaths: ["/[locale]/achievements"],
+    fields: [
+      { name: "period", label: "პერიოდი (მაგ. 2021 ან 2023–2025)", type: "text", required: true },
+      { name: "course", label: "კურსი", type: "i18n", required: true },
+      { name: "count", label: "სერტიფიკატების რაოდენობა", type: "int", required: true },
+      { name: "fundedBy", label: "დაფინანსება (თუ არის)", type: "i18n" },
+      { name: "sortOrder", label: "რიგი", type: "int" },
     ],
   },
   {

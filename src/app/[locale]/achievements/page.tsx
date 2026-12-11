@@ -16,10 +16,13 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("achievements");
-  const [stats, certificates] = await Promise.all([
+  const [stats, systemCertificates, historical] = await Promise.all([
     db.yearStat.findMany({ orderBy: { year: "asc" } }),
     db.enrollment.count({ where: { certificateIssued: true } }),
+    db.historicalCertificate.findMany({ orderBy: [{ sortOrder: "asc" }, { period: "asc" }] }),
   ]);
+  const historicalTotal = historical.reduce((s, r) => s + r.count, 0);
+  const certificates = historicalTotal + systemCertificates;
   const totalTrained = stats.reduce((s, r) => s + (r.trained ?? 0), 0);
   const totalPart = stats.reduce((s, r) => s + (r.participants ?? 0), 0);
   const max = Math.max(1, ...stats.map((s) => Math.max(s.trained ?? 0, s.participants ?? 0)));
@@ -41,7 +44,7 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
         <div className="border-t-4 border-line pt-3">
           <dt className="text-muted">{t("certificates")}</dt>
           <dd className="font-serif text-5xl font-semibold text-forest-dark">{fmt.format(certificates)}</dd>
-          <dd className="text-sm text-muted">{t("certificatesNote")}</dd>
+          <dd className="text-sm text-muted">{t("certificatesNote", { historical: fmt.format(historicalTotal), system: fmt.format(systemCertificates) })}</dd>
         </div>
       </dl>
 
@@ -95,6 +98,49 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
           </table>
         </div>
       </section>
+
+      {historical.length > 0 && (
+        <section className="mt-12" aria-labelledby="certificates-title">
+          <h2 id="certificates-title" className="text-h2">{t("historicalTitle")}</h2>
+          <div className="relative mt-4 overflow-x-auto">
+            <table className="w-full min-w-[28rem] border-collapse text-left">
+              <caption className="text-left text-muted mb-2">{t("historicalCaption")}</caption>
+              <thead>
+                <tr className="border-b-2 border-ink">
+                  <th scope="col" className="py-2 pr-4">{t("period")}</th>
+                  <th scope="col" className="py-2 pr-4">{t("course")}</th>
+                  <th scope="col" className="py-2 pr-4 text-right">{t("count")}</th>
+                  <th scope="col" className="py-2">{t("fundedBy")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historical.map((r) => (
+                  <tr key={r.id} className="border-b border-line">
+                    <td className="py-2 pr-4 whitespace-nowrap">{r.period}</td>
+                    <th scope="row" className="py-2 pr-4 font-normal">{tr(r.course, locale)}</th>
+                    <td className="py-2 pr-4 text-right tabular-nums">{fmt.format(r.count)}</td>
+                    <td className="py-2 text-sm text-muted">{tr(r.fundedBy, locale)}</td>
+                  </tr>
+                ))}
+                {systemCertificates > 0 && (
+                  <tr className="border-b border-line">
+                    <td className="py-2 pr-4" />
+                    <th scope="row" className="py-2 pr-4 font-normal">{t("newSystem")}</th>
+                    <td className="py-2 pr-4 text-right tabular-nums">{fmt.format(systemCertificates)}</td>
+                    <td />
+                  </tr>
+                )}
+                <tr className="font-bold">
+                  <td className="py-2 pr-4" />
+                  <th scope="row" className="py-2 pr-4">{t("total")}</th>
+                  <td className="py-2 pr-4 text-right tabular-nums">{fmt.format(certificates)}</td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

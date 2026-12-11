@@ -39,6 +39,8 @@ export default async function CourseEditor({
           <div>
             <label htmlFor="slug" className="field-label">მისამართი (slug)</label>
             <input id="slug" name="slug" className="input" defaultValue={c?.slug ?? ""} placeholder="ავტომატურად სათაურიდან" />
+            {c?.previousSlugs?.length ? <p className="mt-1 text-sm text-muted">ძველი მისამართები (გადამისამართდება 301-ით): {c.previousSlugs.join(", ")}</p> : null}
+            <p className="mt-1 text-sm text-muted">ტრანსლიტერაცია: ქ→q, კ→k, ყ→y, ფ→f, პ→p, თ/ტ→t, ჩ/ჭ→ch, ც/წ→ts, ხ→kh, ღ→gh, შ→sh, ჟ→zh, ძ→dz, ჯ→j.</p>
           </div>
           <div>
             <label htmlFor="type" className="field-label">ტიპი</label>
@@ -81,6 +83,8 @@ export default async function CourseEditor({
             ["meetingsPerMonth", "შეხვედრა თვეში", c?.meetingsPerMonth],
             ["sessionsPerWeek", "შეხვედრა კვირაში", c?.sessionsPerWeek],
             ["sortOrder", "რიგი", c?.sortOrder],
+            ["refFeeMin", "საორიენტაციო ფასი, ₾/თვე — მინ.", c?.refFeeMin],
+            ["refFeeMax", "საორიენტაციო ფასი, ₾/თვე — მაქს.", c?.refFeeMax],
           ].map(([n, l, v]) => (
             <div key={n as string}>
               <label htmlFor={n as string} className="field-label">{l as string}</label>

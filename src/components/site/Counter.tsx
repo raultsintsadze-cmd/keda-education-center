@@ -29,10 +29,13 @@ export function Counter({ value, locale }: { value: number; locale: string }) {
     return () => obs.disconnect();
   }, [value]);
 
+  // One value in the DOM. Only while the count-up runs is the moving number hidden from screen readers,
+  // with the final value beside it for them.
+  const animating = shown !== value;
   return (
     <span ref={ref}>
-      <span aria-hidden>{fmt.format(shown)}</span>
-      <span className="sr-only">{fmt.format(value)}</span>
+      <span aria-hidden={animating || undefined}>{fmt.format(shown)}</span>
+      {animating && <span className="sr-only">{fmt.format(value)}</span>}
     </span>
   );
 }

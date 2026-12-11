@@ -27,6 +27,34 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
   },
+  /**
+   * Old course slugs → current slug, 301. Read from the database at build time (migrations run first in
+   * vercel-build). Slugs renamed after a deploy are still redirected at runtime by the course page.
+   */
+  async redirects() {
+    if (!process.env.DATABASE_URL) return [];
+    try {
+      const { Client } = await import("pg");
+      const client = new Client({ connectionString: process.env.DATABASE_URL });
+      await client.connect();
+      try {
+        const { rows } = await client.query<{ slug: string; previousSlugs: string[] }>(
+          `SELECT slug, "previousSlugs" FROM "Course" WHERE cardinality("previousSlugs") > 0`,
+        );
+        return rows.flatMap((r) =>
+          r.previousSlugs.map((old) => ({
+            source: `/:locale(ka|en|de)/courses/${encodeURIComponent(old)}`,
+            destination: `/:locale/courses/${encodeURIComponent(r.slug)}`,
+            statusCode: 301 as const,
+          })),
+        );
+      } finally {
+        await client.end();
+      }
+    } catch {
+      return [];
+    }
+  },
   async headers() {
     return [
       {

@@ -130,6 +130,11 @@ model Course {
   outcomesReviewed      Boolean    @default(false)
   needsReview           Boolean    @default(false)
   seedKey               String?    @unique
+  /// Earlier slugs; requests to them are permanently redirected to the current slug.
+  previousSlugs         String[]   @default([])
+  /// Indicative monthly fee range (GEL), shown until a group with a fee is published.
+  refFeeMin             Int?
+  refFeeMax             Int?
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
   groups                CourseGroup[]
@@ -424,4 +429,17 @@ model MadoUsage {
   month        String @id /// YYYY-MM
   inputTokens  Int    @default(0)
   outputTokens Int    @default(0)
+}
+
+/// Certificates issued before the online registry existed (from the center's records). Admin-editable.
+model HistoricalCertificate {
+  id        String   @id @default(cuid())
+  period    String /// a year ("2021") or a range ("2023–2025")
+  course    Json
+  count     Int
+  fundedBy  Json?
+  sortOrder Int      @default(0)
+  seedKey   String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

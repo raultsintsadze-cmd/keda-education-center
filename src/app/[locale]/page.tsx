@@ -25,6 +25,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
+  const common = await getTranslations("common");
   const [settings, courses, stats, nextEvent, partners] = await Promise.all([
     getSettings(),
     getPublicCourses(),
@@ -93,7 +94,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                 {nextEvent.eventLocation ? ` · ${tr(nextEvent.eventLocation, locale)}` : ""}
               </p>
             </div>
-            <Link href={`/news/${nextEvent.slug}`} className="btn btn-secondary mt-4 md:mt-0">→</Link>
+            <Link href={`/news/${nextEvent.slug}`} className="btn btn-secondary mt-4 md:mt-0">{common("readMore")} <ArrowRight aria-hidden className="h-5 w-5" /></Link>
           </div>
         </section>
       )}
@@ -126,7 +127,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </dl>
           {fromYear && toYear && (
             <p className="mt-3 text-sm text-muted">
-              {t("yearsLabel", { from: fromYear, to: toYear })} · <Link href="/achievements" className="link">→</Link>
+              {t("yearsLabel", { from: fromYear, to: toYear })} · <Link href="/achievements" className="link font-semibold">{t("allFigures")} →</Link>
             </p>
           )}
         </section>

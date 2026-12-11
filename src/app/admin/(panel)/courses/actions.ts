@@ -22,8 +22,14 @@ export async function saveCourse(fd: FormData) {
   const title = i18n(fd, "title");
   if (!title?.ka) redirect(`/admin/courses/${id ?? "new"}?error=${encodeURIComponent("სათაური ქართულად სავალდებულოა.")}`);
   const slug = slugify(str(fd, "slug") ?? title!.ka!) || `course-${Date.now()}`;
-  const clash = await db.course.findFirst({ where: { slug, NOT: id ? { id } : undefined } });
+  const clash = await db.course.findFirst({ where: { OR: [{ slug }, { previousSlugs: { has: slug } }], NOT: id ? { id } : undefined } });
   if (clash) redirect(`/admin/courses/${id ?? "new"}?error=${encodeURIComponent("ეს slug უკვე გამოყენებულია.")}`);
+
+  // Indicative monthly fee (GEL): one number or a min–max range; shown only while no group with a fee is published.
+  let refMin = int(fd, "refFeeMin");
+  let refMax = int(fd, "refFeeMax") ?? refMin;
+  if (refMin == null && refMax != null) refMin = refMax;
+  if (refMin != null && refMax != null && refMax < refMin) [refMin, refMax] = [refMax, refMin];
 
   let coverUrl: string | null | undefined;
   try {
@@ -48,6 +54,8 @@ export async function saveCourse(fd: FormData) {
     durationMonths: int(fd, "durationMonths"),
     meetingsPerMonth: int(fd, "meetingsPerMonth"),
     sessionsPerWeek: int(fd, "sessionsPerWeek"),
+    refFeeMin: refMin,
+    refFeeMax: refMax,
     requiresPlacementTest: bool(fd, "requiresPlacementTest"),
     sortOrder: int(fd, "sortOrder") ?? 0,
     published: bool(fd, "published"),
@@ -55,6 +63,11 @@ export async function saveCourse(fd: FormData) {
     needsReview: bool(fd, "needsReview"),
     ...(coverUrl ? { coverUrl } : {}),
   };
+  // A changed slug keeps the old one so links and search results are redirected (301) to the new address.
+  const before = id ? await db.course.findUnique({ where: { id }, select: { slug: true, previousSlugs: true } }) : null;
+  if (before && before.slug !== slug) {
+    data.previousSlugs = [...new Set([...before.previousSlugs, before.slug])].filter((s) => s !== slug);
+  }
   const saved = id ? await db.course.update({ where: { id }, data }) : await db.course.create({ data });
   await audit({ userId: user.id, action: id ? "course.update" : "course.create", entity: "Course", entityId: saved.id });
   revalidatePublic();
@@ -67,7 +80,7 @@ export async function duplicateCourse(fd: FormData) {
   const id = str(fd, "id")!;
   const c = await db.course.findUniqueOrThrow({ where: { id }, include: { groups: true } });
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id: _id, seedKey: _s, createdAt: _c, updatedAt: _u, groups, ...rest } = c;
+  const { id: _id, seedKey: _s, createdAt: _c, updatedAt: _u, groups, previousSlugs: _p, ...rest } = c;
   const copy = await db.course.create({
     data: {
       ...(rest as Prisma.CourseUncheckedCreateInput),

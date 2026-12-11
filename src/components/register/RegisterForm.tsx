@@ -204,9 +204,9 @@ export function RegisterForm({
       </p>
       <h2 ref={headingRef} tabIndex={-1} className="mt-1 text-h2 outline-none">{stepTitles[step]}</h2>
 
-      {/* honeypot: hidden from people and assistive tech */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">
-        <label>Website <input tabIndex={-1} autoComplete="off" {...register("website")} /></label>
+      {/* Honeypot for bots: invisible, unreachable by keyboard, hidden from assistive tech, no visible label text. */}
+      <div aria-hidden="true" inert className="sr-only" data-hp>
+        <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" {...register("website")} />
       </div>
 
       <div ref={errorRef} tabIndex={-1} aria-live="assertive" className="outline-none">
@@ -404,7 +404,20 @@ export function RegisterForm({
         ) : <span />}
         {step < 3 ? (
           // Distinct keys: React must not turn the clicked "next" button into the submit button mid-click.
-          <button key="next" type="button" className="btn btn-primary" onClick={next} data-testid="next-step">{c("next")}</button>
+          <div className="flex flex-col items-stretch gap-2 sm:items-end">
+            <button
+              key="next"
+              type="button"
+              className="btn btn-primary"
+              onClick={next}
+              data-testid="next-step"
+              disabled={step === 1 && selectedIds.length === 0}
+              aria-describedby={step === 1 && selectedIds.length === 0 ? "choose-first" : undefined}
+            >
+              {c("next")}
+            </button>
+            {step === 1 && selectedIds.length === 0 && <p id="choose-first" className="text-sm text-muted">{t("chooseFirst")}</p>}
+          </div>
         ) : (
           <button key="submit" type="submit" className="btn btn-primary" disabled={pending} aria-busy={pending} data-testid="submit-registration">
             {pending ? t("submitting") : t("submit")}

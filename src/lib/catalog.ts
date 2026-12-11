@@ -42,6 +42,12 @@ export async function getPublicCourse(slug: string): Promise<CourseWithGroups | 
   return { ...c, groups: withIntake(c.groups, reserved) };
 }
 
+/** Current slug for a course reached through one of its earlier slugs (for permanent redirects). */
+export async function currentSlugFor(oldSlug: string): Promise<string | null> {
+  const c = await db.course.findFirst({ where: { previousSlugs: { has: oldSlug }, published: true }, select: { slug: true } });
+  return c?.slug ?? null;
+}
+
 /** Best state of a course for cards: OPEN > FULL > SCHEDULED > CLOSED. */
 export function courseState(c: CourseWithGroups): "OPEN" | "FULL" | "SCHEDULED" | "CLOSED" {
   const states = c.groups.map((g) => g.intake.state);

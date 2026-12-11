@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { Phone } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { CourseDTO } from "@/lib/dto";
-import { formatPhone, telHref } from "@/lib/phone";
+import { telHref } from "@/lib/phone";
+import { usePriceText } from "./Price";
 import { IntakeDetail, IntakeLabel } from "./IntakeLabel";
 import { useSelection } from "./selection";
 
@@ -16,6 +17,8 @@ export function GroupPicker({ course, phone }: { course: CourseDTO; phone: strin
   const it = useTranslations("intake");
   const ct = useTranslations("courses");
   const router = useRouter();
+  const priceText = usePriceText();
+  const feeOf = (fee: number | null) => (fee != null ? c("perMonth", { price: fee }) : priceText(course));
   const name = useId();
   const { items, toggle } = useSelection();
   const preferred = course.groups.find((g) => g.state === "OPEN") ?? course.groups[0];
@@ -24,9 +27,14 @@ export function GroupPicker({ course, phone }: { course: CourseDTO; phone: strin
 
   if (!g) {
     return (
-      <div className="rounded-lg border border-line bg-white p-5">
-        <p>{t("noGroups")}</p>
-        <a href={telHref(phone)} className="btn btn-secondary mt-4 w-full"><Phone aria-hidden className="h-5 w-5" /> {formatPhone(phone)}</a>
+      <div className="rounded-lg border border-line bg-white p-5" data-testid="enrollment-summary">
+        <h2 className="text-h3">{t("enrollment")}</h2>
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[0.95rem]">
+          <dt className="text-muted">{t("fee")}</dt>
+          <dd className="font-semibold">{priceText(course)}</dd>
+        </dl>
+        <p className="mt-4">{t("noGroups")}</p>
+        <a href={telHref(phone)} className="btn btn-secondary mt-4 w-full"><Phone aria-hidden className="h-5 w-5" /> {c("helpRegister")}</a>
       </div>
     );
   }
@@ -49,7 +57,7 @@ export function GroupPicker({ course, phone }: { course: CourseDTO; phone: strin
                 <input type="radio" name={name} className="mt-1 h-5 w-5 accent-[#155849]" checked={x.id === g.id} onChange={() => setGroupId(x.id)} />
                 <span>
                   <span className="font-semibold">{x.label}</span>
-                  <span className="block text-sm">{x.fee != null ? c("perMonth", { price: x.fee }) : c("free")}{x.sessionLengthMin ? ` · ${c("minutes", { count: x.sessionLengthMin })}` : ""}</span>
+                  <span className="block text-sm">{feeOf(x.fee)}{x.sessionLengthMin ? ` · ${c("minutes", { count: x.sessionLengthMin })}` : ""}</span>
                 </span>
               </label>
             ))}
@@ -58,7 +66,7 @@ export function GroupPicker({ course, phone }: { course: CourseDTO; phone: strin
       )}
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[0.95rem]">
         <dt className="text-muted">{t("fee")}</dt>
-        <dd className="font-semibold">{g.fee != null ? c("perMonth", { price: g.fee }) : c("free")}</dd>
+        <dd className="font-semibold">{feeOf(g.fee)}</dd>
         <dt className="text-muted">{t("schedule")}</dt>
         <dd>{g.timetable || c("tba")}</dd>
         {g.sessionLengthMin ? (<><dt className="text-muted">{t("sessionLength")}</dt><dd>{c("minutes", { count: g.sessionLengthMin })}</dd></>) : null}

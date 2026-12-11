@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
-const labels = { ka: "ქარ", en: "EN", de: "DE" } as const;
+const labels = { ka: "ქა", en: "EN", de: "DE" } as const;
 const full = { ka: "ქართული", en: "English", de: "Deutsch" } as const;
 
 /** Keeps the current page when switching language. */
@@ -22,6 +22,7 @@ export function LanguageSwitcher() {
               lang={l}
               hrefLang={l}
               aria-label={full[l]}
+              title={full[l]}
               aria-current={l === locale ? "true" : undefined}
               className={`inline-flex min-h-10 min-w-11 items-center justify-center rounded-md px-2 text-sm font-semibold no-underline ${
                 l === locale ? "bg-forest text-white" : "text-ink hover:bg-forest-tint"

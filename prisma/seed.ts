@@ -59,12 +59,14 @@ async function main() {
   type CourseSeed = {
     key: string; slug: string; type: "PAID" | "FREE"; audiences: string[]; title: T; summary: T; outcomes?: T;
     months: number | null; perMonth: number | null; perWeek: number | null; test: boolean; groups: GroupSeed[]; sort: number;
+    /** Indicative monthly fee range (GEL) shown until a group with a fee is published. From SPEC §6. */
+    ref?: [number, number];
   };
   const abit: T = { ka: "აბიტურიენტები", en: "University applicants (abiturients)", de: "Abiturient/innen (Uni-Bewerber)" };
 
   const courses: CourseSeed[] = [
     {
-      key: "english", slug: "inglisuri-ena", type: "PAID", audiences: SCHOOL, sort: 10, test: true, months: 4, perMonth: 8, perWeek: 2,
+      key: "english", slug: "inglisuri-ena", ref: [95, 125], type: "PAID", audiences: SCHOOL, sort: 10, test: true, months: 4, perMonth: 8, perWeek: 2,
       title: { ka: "ინგლისური ენა", en: "English language", de: "Englisch" },
       summary: {
         ka: "ინგლისური ენის კურსი სკოლის მოსწავლეებისთვის — აბიტურიენტებისა და IX–XI კლასელებისთვის.",
@@ -82,13 +84,13 @@ async function main() {
       ],
     },
     {
-      key: "math", slug: "matematika", type: "PAID", audiences: SCHOOL, sort: 20, test: true, months: 4, perMonth: 8, perWeek: 2,
+      key: "math", slug: "matematika", ref: [105, 105], type: "PAID", audiences: SCHOOL, sort: 20, test: true, months: 4, perMonth: 8, perWeek: 2,
       title: { ka: "მათემატიკა", en: "Mathematics", de: "Mathematik" },
       summary: { ka: "მათემატიკის კურსი აბიტურიენტებისთვის.", en: "Mathematics for university applicants.", de: "Mathematik für Abiturient/innen." },
       groups: [{ key: "math-abit", label: abit, fee: 105, minutes: 90, test: true, minGrade: 11, maxGrade: 12 }],
     },
     {
-      key: "georgian", slug: "kartuli-ena", type: "PAID", audiences: SCHOOL, sort: 30, test: true, months: 4, perMonth: 8, perWeek: 2,
+      key: "georgian", slug: "qartuli-ena", ref: [65, 125], type: "PAID", audiences: SCHOOL, sort: 30, test: true, months: 4, perMonth: 8, perWeek: 2,
       title: { ka: "ქართული ენა", en: "Georgian language", de: "Georgisch" },
       summary: {
         ka: "ქართული ენის კურსი აბიტურიენტებისა და V–XI კლასის მოსწავლეებისთვის.",
@@ -101,7 +103,7 @@ async function main() {
       ],
     },
     {
-      key: "knitting", slug: "kseva", type: "FREE", audiences: ALL, sort: 40, test: false, months: 3, perMonth: 8, perWeek: 2,
+      key: "knitting", slug: "qsova", type: "FREE", audiences: ALL, sort: 40, test: false, months: 3, perMonth: 8, perWeek: 2,
       title: { ka: "ქსოვა", en: "Knitting", de: "Stricken" },
       summary: { ka: "ქსოვის საფუძვლები — ჩხირებით ქსოვა ნულიდან.", en: "Knitting basics — learn to knit with needles from scratch.", de: "Strick-Grundlagen — mit Nadeln stricken von Anfang an." },
       outcomes: {
@@ -112,9 +114,9 @@ async function main() {
       groups: [{ key: "knitting-1", label: { ka: "ძირითადი ჯგუფი", en: "Main group", de: "Hauptgruppe" }, fee: null, minutes: 60, test: false }],
     },
     {
-      key: "cross-stitch", slug: "jvarediani-qarguloba", type: "FREE", audiences: ALL, sort: 50, test: false, months: 3, perMonth: 8, perWeek: 2,
-      title: { ka: "ჯვრედინი ქარგულობა", en: "Cross-stitch embroidery", de: "Kreuzstich-Stickerei" },
-      summary: { ka: "ჯვრედინი ქარგვის ტექნიკა და ნიმუშის წაკითხვა.", en: "Cross-stitch technique and reading a pattern.", de: "Kreuzstich-Technik und Musterlesen." },
+      key: "cross-stitch", slug: "jvaredini-qargva", type: "FREE", audiences: ALL, sort: 50, test: false, months: 3, perMonth: 8, perWeek: 2,
+      title: { ka: "ჯვარედინი ქარგვა", en: "Cross-stitch", de: "Kreuzstich" },
+      summary: { ka: "ჯვარედინი ქარგვის ტექნიკა და ნიმუშის წაკითხვა.", en: "Cross-stitch technique and reading a pattern.", de: "Kreuzstich-Technik und Musterlesen." },
       groups: [{ key: "cross-stitch-1", label: { ka: "ძირითადი ჯგუფი", en: "Main group", de: "Hauptgruppe" }, fee: null, minutes: 60, test: false }],
     },
     {
@@ -149,7 +151,7 @@ async function main() {
       create: {
         seedKey: c.key, slug: c.slug, type: c.type, audiences: c.audiences, title: c.title, summary: c.summary, outcomes: c.outcomes,
         notes: c.type === "PAID" ? paidNote : freeNote, durationMonths: c.months, meetingsPerMonth: c.perMonth, sessionsPerWeek: c.perWeek,
-        requiresPlacementTest: c.test, sortOrder: c.sort, published: true, needsReview: true, outcomesReviewed: false,
+        requiresPlacementTest: c.test, sortOrder: c.sort, published: true, refFeeMin: c.ref?.[0], refFeeMax: c.ref?.[1], needsReview: true, outcomesReviewed: false,
         teachingLanguage: { ka: "ქართული", en: "Georgian", de: "Georgisch" },
       },
     });
@@ -243,16 +245,40 @@ async function main() {
   for (const [year, trained, participants, note] of stats)
     await db.yearStat.upsert({ where: { year }, update: {}, create: { year, trained, participants, note: note ?? undefined } });
 
+  // ── Historical certificates (strategic plan; admin-editable) ───────────
+  const muni: T = { ka: "ქედის მუნიციპალიტეტი", en: "Keda Municipality", de: "Gemeinde Keda" };
+  const certs: [string, string, T, number, T | null][] = [
+    ["2021-office", "2021", { ka: "საოფისე პროგრამები", en: "Office programs", de: "Büroprogramme" }, 12, null],
+    ["2021-finance", "2021", { ka: "ფინანსური განათლება", en: "Financial education", de: "Finanzbildung" }, 12, null],
+    ["2021-legal", "2021", { ka: "იურიდიული კონსულტაცია", en: "Legal advice", de: "Rechtsberatung" }, 12, null],
+    ["2022-legal", "2022", { ka: "იურიდიული კონსულტაცია", en: "Legal advice", de: "Rechtsberatung" }, 10, null],
+    ["2023-cross-stitch", "2023", { ka: "ჯვარედინი ქარგვა", en: "Cross-stitch", de: "Kreuzstich" }, 6, null],
+    ["2023-sewing", "2023", { ka: "კერვა", en: "Sewing", de: "Nähen" }, 1, null],
+    ["2024-knitting", "2024", { ka: "ქსოვა", en: "Knitting", de: "Stricken" }, 6, null],
+    ["2024-cross-stitch", "2024", { ka: "ჯვარედინი ქარგვა", en: "Cross-stitch", de: "Kreuzstich" }, 5, null],
+    ["muni-accounting", "2023–2025", { ka: "ბუღალტერია", en: "Accounting", de: "Buchhaltung" }, 10, muni],
+    ["muni-knitting", "2023–2025", { ka: "ქსოვა", en: "Knitting", de: "Stricken" }, 5, muni],
+    ["muni-upcycling", "2023–2025", { ka: "ნივთების ხელახალი გამოყენება (აფსაიკლინგი)", en: "Upcycling", de: "Upcycling" }, 5, muni],
+    ["muni-yarn-toys", "2023–2025", { ka: "სათამაშოების დამზადება ძაფისგან", en: "Toy-making from yarn", de: "Spielzeug aus Garn" }, 5, muni],
+    ["muni-social-media", "2023–2025", { ka: "სოციალური მედიის მართვა", en: "Social media management", de: "Social-Media-Management" }, 5, muni],
+  ];
+  for (const [i, [key, period, course, count, fundedBy]] of certs.entries())
+    await db.historicalCertificate.upsert({
+      where: { seedKey: key },
+      update: {},
+      create: { seedKey: key, period, course, count, fundedBy: fundedBy ?? undefined, sortOrder: i },
+    });
+
   // ── Mado knowledge base (admin-editable) ──────────────────────────────
   const faq: [string, T, T][] = [
     ["what-to-bring", { ka: "რა უნდა მოვიტანო რეგისტრაციის შემდეგ?", en: "What should I bring after registering?", de: "Was muss ich nach der Anmeldung mitbringen?" },
       { ka: "ცენტრში მოიტანეთ პირადობის მოწმობა ან დაბადების მოწმობა და შეავსეთ განაცხადის ფორმა ადგილზე. არასრულწლოვნის შემთხვევაში ფორმას ავსებს მშობელი.",
         en: "Bring an ID card or birth certificate to the center and fill in the application form on site. For minors, a parent fills it in.",
-        de: "Bringen Sie einen Personalausweis oder eine Geburtsurkunde ins Zentrum und füllen Sie das Formular vor Ort aus. Bei Minderjährigen füllt es ein Elternteil aus." }],
+        de: "Bring einen Personalausweis oder eine Geburtsurkunde ins Zentrum und fülle das Formular vor Ort aus. Bei Minderjährigen füllt es ein Elternteil aus." }],
     ["placement-test", { ka: "როგორ ხდება ჩარიცხვა ფასიან კურსებზე?", en: "How does admission to paid courses work?", de: "Wie funktioniert die Aufnahme in kostenpflichtige Kurse?" },
       { ka: "ფასიან კურსებზე ჩარიცხვა ხდება შესარჩევი ტესტით. ცენტრი დაგიკავშირდებათ ტესტის თარიღის შესახებ.",
         en: "Admission to paid courses is by placement test. The center will contact you with the test date.",
-        de: "Die Aufnahme erfolgt über einen Einstufungstest. Das Zentrum teilt Ihnen den Termin mit." }],
+        de: "Die Aufnahme erfolgt über einen Einstufungstest. Das Zentrum teilt dir den Termin mit." }],
     ["who-free", { ka: "ვისთვის არის უფასო კურსები?", en: "Who are the free courses for?", de: "Für wen sind die kostenlosen Kurse?" },
       { ka: "უფასო კურსები ღიაა ყველასთვის — ადგილობრივი მოსახლეობისა და დევნილებისთვის, ყველა ასაკისთვის.",
         en: "Free courses are open to everyone — locals and internally displaced people, of all ages.",

@@ -37,6 +37,8 @@ export interface CourseDTO {
   sessionsPerWeek: number | null;
   state: "OPEN" | "FULL" | "SCHEDULED" | "CLOSED";
   needsReview: boolean;
+  /** Monthly fee range for cards: from published groups, else the course's indicative price. null = unknown. */
+  price: { min: number; max: number; indicative: boolean } | null;
   groups: GroupDTO[];
 }
 
@@ -76,6 +78,14 @@ export function courseDTO(c: CourseWithGroups, locale: string): CourseDTO {
     sessionsPerWeek: c.sessionsPerWeek,
     state: courseState(c),
     needsReview: locale !== "ka" && c.needsReview,
+    price: coursePrice(c),
     groups: c.groups.map((g) => groupDTO(g, locale)),
   };
+}
+
+function coursePrice(c: CourseWithGroups): CourseDTO["price"] {
+  const fees = c.groups.map((g) => g.feeMonthly).filter((f): f is number => f != null);
+  if (fees.length) return { min: Math.min(...fees), max: Math.max(...fees), indicative: false };
+  if (c.refFeeMin != null) return { min: c.refFeeMin, max: c.refFeeMax ?? c.refFeeMin, indicative: true };
+  return null;
 }

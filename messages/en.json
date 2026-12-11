@@ -26,7 +26,7 @@
   },
   "common": {
     "free": "Free",
-    "perMonth": "{price} GEL / month",
+    "perMonth": "{price} ₾ / month",
     "months": "{count, plural, one {# month} other {# months}}",
     "minutes": "{count} min",
     "sessionsPerWeek": "{count}× a week",
@@ -40,7 +40,9 @@
     "callUs": "Call us",
     "helpRegister": "Help me register",
     "needsReview": "Translation under review",
-    "sampleData": "Sample data"
+    "sampleData": "Sample data",
+    "priceRange": "{min}–{max} ₾ / month",
+    "referencePrice": "Indicative price"
   },
   "intake": {
     "OPEN": "Registration open",
@@ -72,7 +74,9 @@
     "yearsLabel": "Data for {from}–{to}",
     "partnersTitle": "Memberships & partners",
     "contactTitle": "Write or call us",
-    "illustrationAlt": "Illustration: a ball of yarn, knitting needles and a notebook"
+    "illustrationAlt": "Illustration: a ball of yarn, knitting needles and a notebook",
+    "allFigures": "All figures",
+    "ogAlt": "Keda Community Education Center — non-formal education in Keda, Adjara"
   },
   "courses": {
     "title": "Courses",
@@ -191,7 +195,13 @@
       "rateLimited": "Too many attempts. Please try again in a few minutes or call us.",
       "captcha": "Security check failed. Please try again.",
       "generic": "The application could not be sent. Please try again or call us."
-    }
+    },
+    "noOpenTitle": "Registration isn't open for any group right now",
+    "noOpenText": "New groups will open soon. Call us — we'll tell you when the course you're interested in starts and help you register.",
+    "upcoming": "Courses",
+    "suggestTitle": "Can't find the course you want?",
+    "suggestTopic": "What would you like to learn in your village?",
+    "chooseFirst": "Choose at least one group to continue."
   },
   "success": {
     "title": "Application received",
@@ -247,7 +257,14 @@
     "chartTitle": "Participants by year",
     "tableCaption": "Number of participants by year",
     "certificates": "Certificates issued",
-    "certificatesNote": "The certificate registry is being built with the new system."
+    "certificatesNote": "{historical} from the center's records (2021–2025), {system} through the new system.",
+    "historicalTitle": "Certificates issued",
+    "historicalCaption": "Certificates by course and year (from the center's strategic plan)",
+    "period": "Period",
+    "course": "Course",
+    "count": "Certificates",
+    "fundedBy": "Funded by",
+    "newSystem": "Issued through the new system"
   },
   "news": {
     "title": "News & events",

@@ -7,11 +7,13 @@ import { Link } from "@/i18n/navigation";
 import type { CourseDTO } from "@/lib/dto";
 import { IntakeDetail, IntakeLabel } from "./IntakeLabel";
 import { useSelection } from "./selection";
+import { usePriceText } from "./Price";
 
 export function CourseCard({ course, phone: _phone }: { course: CourseDTO; phone: string }) {
   const t = useTranslations("courses");
   const c = useTranslations("common");
   const it = useTranslations("intake");
+  const priceText = usePriceText();
   const { items, toggle } = useSelection();
   const pickId = useId();
   const selectable = course.groups.filter((g) => g.state === "OPEN" || g.state === "FULL");
@@ -25,7 +27,7 @@ export function CourseCard({ course, phone: _phone }: { course: CourseDTO; phone
     <article className="flex w-full flex-col rounded-lg border border-line bg-white p-5 shadow-[0_1px_0_#ddd6c6]">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`badge ${course.type === "FREE" ? "badge-free" : "badge-paid"}`}>
-          {course.type === "FREE" ? c("free") : group?.fee != null ? c("perMonth", { price: group.fee }) : t("filterPaid")}
+          {priceText(course)}
         </span>
         <IntakeLabel state={group?.state ?? course.state} />
       </div>

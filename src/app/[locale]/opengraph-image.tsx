@@ -1,8 +1,18 @@
 import { ImageResponse } from "next/og";
+import ka from "../../../messages/ka.json";
+import en from "../../../messages/en.json";
+import de from "../../../messages/de.json";
+
+const ogAlt: Record<string, string> = { ka: ka.home.ogAlt, en: en.home.ogAlt, de: de.home.ogAlt };
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Keda Community Education Center";
+
+/** One image per locale, with the alt text in the page language. */
+export async function generateImageMetadata({ params }: { params: { locale: string } | Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  return [{ id: "og", alt: ogAlt[locale] ?? ogAlt.ka, size, contentType }];
+}
 
 const names: Record<string, [string, string]> = {
   ka: ["Keda Community Education Center", "Non-formal education in Keda, Adjara"],

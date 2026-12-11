@@ -88,6 +88,7 @@ export default async function ContentEditor({
                   <label htmlFor={f.name} className="field-label">{f.label}{f.required && " *"}</label>
                   <input id={f.name} name={f.name} type={inputType} className="input" defaultValue={dv} required={f.required} />
                   {f.type === "slug" && <p className="field-hint">ცარიელის შემთხვევაში შეიქმნება სათაურიდან.</p>}
+                  {f.hint && <p className="field-hint">{f.hint}</p>}
                 </div>
               );
             }

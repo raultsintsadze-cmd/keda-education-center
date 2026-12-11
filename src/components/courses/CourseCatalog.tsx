@@ -2,33 +2,39 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { CourseDTO } from "@/lib/dto";
 import { CourseCard } from "./CourseCard";
 import { SelectionBar } from "./SelectionBar";
 
 type TypeFilter = "ALL" | "PAID" | "FREE";
 const AUDIENCES = ["SCHOOL", "YOUTH", "ADULT", "EVERYONE"] as const;
-const STORE = "keda.catalog.filters";
 
 export function CourseCatalog({ courses, phone }: { courses: CourseDTO[]; phone: string }) {
   const t = useTranslations("courses");
   const [type, setType] = useState<TypeFilter>("ALL");
   const [aud, setAud] = useState<string[]>([]);
 
-  // Keep filters when the learner navigates to a course and back.
+  const [ready, setReady] = useState(false);
+
+  // Filters live in the address (?type=free&for=school,adult): shareable, and kept when going back from a course.
   useEffect(() => {
-    try {
-      const s = JSON.parse(sessionStorage.getItem(STORE) ?? "null");
-      if (s) {
-        setType(s.type ?? "ALL");
-        setAud(Array.isArray(s.aud) ? s.aud : []);
-      }
-    } catch {}
+    const q = new URLSearchParams(window.location.search);
+    const ty = q.get("type")?.toUpperCase();
+    if (ty === "PAID" || ty === "FREE") setType(ty);
+    const f = (q.get("for") ?? "").toUpperCase().split(",").filter((a) => (AUDIENCES as readonly string[]).includes(a));
+    if (f.length) setAud(f);
+    setReady(true);
   }, []);
   useEffect(() => {
-    sessionStorage.setItem(STORE, JSON.stringify({ type, aud }));
-  }, [type, aud]);
+    if (!ready) return;
+    const url = new URL(window.location.href);
+    if (type === "ALL") url.searchParams.delete("type");
+    else url.searchParams.set("type", type.toLowerCase());
+    if (aud.length) url.searchParams.set("for", aud.map((a) => a.toLowerCase()).join(","));
+    else url.searchParams.delete("for");
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }, [ready, type, aud]);
 
   const shown = useMemo(
     () =>
@@ -51,6 +57,7 @@ export function CourseCatalog({ courses, phone }: { courses: CourseDTO[]; phone:
         <div className="flex flex-wrap gap-2">
           {(["ALL", "PAID", "FREE"] as const).map((v) => (
             <button key={v} type="button" className="chip" aria-pressed={type === v} onClick={() => setType(v)}>
+              {type === v && <Check aria-hidden className="h-4 w-4" />}
               {v === "ALL" ? t("filterAll") : v === "PAID" ? t("filterPaid") : t("filterFree")}
             </button>
           ))}
@@ -64,6 +71,7 @@ export function CourseCatalog({ courses, phone }: { courses: CourseDTO[]; phone:
               aria-pressed={aud.includes(a)}
               onClick={() => setAud(aud.includes(a) ? aud.filter((x) => x !== a) : [...aud, a])}
             >
+              {aud.includes(a) && <Check aria-hidden className="h-4 w-4" />}
               {t(`audience.${a}`)}
             </button>
           ))}

@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getPublicCourse } from "@/lib/catalog";
+import { currentSlugFor, getPublicCourse } from "@/lib/catalog";
 import { courseDTO } from "@/lib/dto";
 import { getSettings } from "@/lib/settings";
 import { lines, tr } from "@/lib/i18n-text";
@@ -43,7 +43,12 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
   const { locale, slug } = await params;
   setRequestLocale(locale);
   const course = await getPublicCourse(slug);
-  if (!course) notFound();
+  if (!course) {
+    // A renamed course: send old links (bookmarks, printed flyers) to the current address.
+    const current = await currentSlugFor(slug);
+    if (current) permanentRedirect(`/${locale}/courses/${current}`);
+    notFound();
+  }
   const t = await getTranslations("course");
   const ct = await getTranslations("courses");
   const common = await getTranslations("common");
@@ -78,15 +83,19 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
       <nav aria-label="breadcrumb" className="text-sm">
         <Link href="/courses" className="link">← {ct("title")}</Link>
       </nav>
-      <div className="mt-4 grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+      <div className="mt-4 grid gap-x-8 gap-y-6 lg:grid-cols-12">
+        <div className="lg:col-span-7 lg:row-start-1">
           <h1 className="text-display">{dto.title}</h1>
           {dto.needsReview && <p className="mt-2 badge badge-scheduled">{common("needsReview")}</p>}
           {dto.summary && <p className="mt-4 text-lg text-muted max-w-prose">{dto.summary}</p>}
-          {/* On phones the enrollment summary (group choice + fee) sits right under the title. */}
-          <div id="enroll" className="mt-6 lg:hidden scroll-mt-24">
+        </div>
+        {/* Rendered once: on phones it sits right under the title, on wide screens it is a sticky side column. */}
+        <aside id="enroll" className="scroll-mt-24 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
+          <div className="lg:sticky lg:top-24">
             <GroupPicker course={dto} phone={settings.phone} />
           </div>
+        </aside>
+        <div className="lg:col-span-7 lg:row-start-2">
           {course.outcomesReviewed && <Section title={t("outcomes")} items={lines(course.outcomes, locale)} />}
           <Section title={t("audience")} text={dto.audiences.map((a) => ct(`audience.${a}`)).join(", ")} />
           <Section title={t("prerequisites")} text={tr(course.prerequisites, locale)} />
@@ -107,11 +116,6 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
           </dl>
           <Section title={t("notes")} text={tr(course.notes, locale)} />
         </div>
-        <aside className="hidden lg:block lg:col-span-5">
-          <div className="sticky top-24">
-            <GroupPicker course={dto} phone={settings.phone} />
-          </div>
-        </aside>
       </div>
       {(dto.state === "OPEN" || dto.state === "FULL") && (
         <>

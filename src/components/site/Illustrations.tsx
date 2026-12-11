@@ -32,11 +32,11 @@ export function HeroIllustration({ title }: { title: string }) {
       {/* keyboard keys */}
       <g>
         <rect x="560" y="410" width="58" height="52" rx="8" fill="#FAF8F2" stroke="#172622" strokeWidth="3" />
-        <text x="589" y="445" textAnchor="middle" fontSize="24" fontFamily="serif" fill="#172622">ა</text>
+        <path d="M577 438h24M577 446h16" stroke="#172622" strokeWidth="3" strokeLinecap="round" />
         <rect x="625" y="404" width="58" height="52" rx="8" fill="#FAF8F2" stroke="#172622" strokeWidth="3" />
-        <text x="654" y="439" textAnchor="middle" fontSize="24" fontFamily="serif" fill="#172622">ბ</text>
+        <path d="M642 432h24M642 440h16" stroke="#172622" strokeWidth="3" strokeLinecap="round" />
         <rect x="40" y="430" width="58" height="52" rx="8" fill="#FAF8F2" stroke="#172622" strokeWidth="3" />
-        <text x="69" y="465" textAnchor="middle" fontSize="22" fontFamily="sans-serif" fill="#172622">A</text>
+        <path d="M57 458h24M57 466h16" stroke="#172622" strokeWidth="3" strokeLinecap="round" />
       </g>
       {/* mountains (Adjara) */}
       <path d="M0 150l90-70 70 50 110-90 120 100 90-60 110 80 110-60v-10H0z" fill="#155849" opacity="0.18" />
