@@ -47,6 +47,35 @@
 - რეგისტრაცია: honeypot სრულად დამალულია; „შემდეგი“ გათიშულია ჯგუფის არჩევამდე; ღია ჯგუფის არარსებობისას — ახსნა, კურსების სია „რეგისტრაცია მალე გაიხსნება“, დარეკვის ღილაკი და „რა გინდა ისწავლო შენს სოფელში?“.
 - გერმანული — ყველგან „du“. OG სურათის alt — ენის მიხედვით.
 
+## Vercel env ცვლადების გასუფთავება (2026-12-11)
+
+სკრიპტი: `scripts/vercel-env-cleanup.ps1`. Vercel CLI ამ ცვლილებებს ადამიანის დადასტურების გარეშე აგენტს არ აძლევს, ამიტომ სკრიპტს მომხმარებელი უშვებს.
+
+**Preview და Development → dev ბაზა (`keda_dev`).** `DATABASE_URL` და `DATABASE_URL_UNPOOLED`:
+- preview-დან და development-იდან production-ის მნიშვნელობა იშლება;
+- მის ნაცვლად ემატება dev-ის მნიშვნელობა `.env.local`-იდან;
+- production-ის მნიშვნელობა არ იცვლება.
+
+დამატებით, `src/lib/prod-guard.ts` Vercel-ზე production ბაზას მხოლოდ `VERCEL_ENV=production`-ს უშვებს. preview-ს build ჩავარდება, სანამ `prisma migrate deploy` ბაზას შეეხება.
+
+**წასაშლელი ცვლადები (24 სახელი):**
+- **Neon-ის დუბლიკატები:** `PGHOST`, `PGHOST_UNPOOLED`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `POSTGRES_URL`, `POSTGRES_PRISMA_URL`, `POSTGRES_URL_NON_POOLING`, `POSTGRES_URL_NO_SSL`, `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DATABASE`.
+- **Neon Auth / Data API / AI:** `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `VITE_NEON_AUTH_URL`, `NEON_DATA_API_URL`, `NEON_PROJECT_ID`, `NEON_AI_GATEWAY_BASE_URL`, `NEON_AI_GATEWAY_TOKEN`.
+- **S3:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_ENDPOINT_URL_S3`.
+
+**შემოწმება:**
+- კოდში (`src`, `prisma`, `scripts`, `tests`, კონფიგები) არცერთს არავინ კითხულობს.
+- `pg` დრაივერი `PG*`-ს მხოლოდ მაშინ კითხულობს, თუ მნიშვნელობა connection string-ში არ არის. `DATABASE_URL` ყველა მათგანს შეიცავს.
+- Blob იყენებს `BLOB_READ_WRITE_TOKEN`-ს, AI — Vercel AI Gateway-ს.
+
+**დატოვებულია (აპლიკაცია ან Prisma კითხულობს):** `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `AUTH_*`, `PII_*`, `CRON_SECRET`, `BLOB_READ_WRITE_TOKEN`, `SMTP_*`, `MAIL_FROM`, `ADMIN_*`, `AI_*`, `NEXT_PUBLIC_*`.
+
+**შენიშვნები:**
+- Vercel-იდან წაშლა საიდუმლოს არ აუქმებს. `PGPASSWORD` და `POSTGRES_PASSWORD` production-ის როლის პაროლია, რომელსაც dev ბაზაც იყენებს, ამიტომ Neon-ში პაროლის შეცვლა და dev-ისთვის ცალკე როლი რეკომენდებულია.
+- Neon ინტეგრაციამ ცვლადები შეიძლება თავიდან დაამატოს (re-sync). ამის თავიდან ასაცილებლად ინტეგრაციის პარამეტრებში ზედმეტი ცვლადები უნდა გაითიშოს.
+
+**სტატუსი:** ⏳ ელოდება სკრიპტის გაშვებას.
+
 ## სამართლებრივი შემოწმება (საჭიროა გაშვებამდე)
 
 კონფიდენციალურობის პოლიტიკა (`/privacy`), თანხმობის ტექსტები, მცირეწლოვანთა მონაცემების დამუშავება, შენახვის ვადები და მადოს (Anthropic) მეშვეობით მონაცემების დამუშავება უნდა გადაამოწმოს იურისტმა საქართველოს „პერსონალურ მონაცემთა დაცვის შესახებ“ კანონთან შესაბამისობაზე. თანხმობის ვერსია: `privacy-2026-12-v1`.
