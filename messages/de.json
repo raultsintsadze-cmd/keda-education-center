@@ -101,7 +101,8 @@
     "selectedCount": "{count, plural, one {# Kurs gewählt} other {# Kurse gewählt}}",
     "continue": "Weiter",
     "placementTest": "Aufnahme per Einstufungstest",
-    "outcome": "Was du danach kannst"
+    "outcome": "Was du danach kannst",
+    "listTitle": "Kursliste"
   },
   "course": {
     "outcomes": "Am Ende des Kurses kannst du",

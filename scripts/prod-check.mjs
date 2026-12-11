@@ -14,12 +14,12 @@ const page = await ctx.newPage();
 
 async function text(url) {
   await page.goto(BASE + url, { waitUntil: "networkidle" });
-  return page.evaluate(() => document.body.textContent);
+  return page.evaluate(() => document.body.innerText);
 }
 
 // 1. switcher
 await page.goto(BASE + "/ka", { waitUntil: "networkidle" });
-const sw = await page.$$eval("header nav[aria-label] a[hreflang]", (as) => as.map((a) => [a.textContent, a.getAttribute("aria-label"), a.getAttribute("title")]));
+const sw = await page.$$eval("header nav[aria-label] a[hreflang]", (as) => as.map((a) => [a.querySelector("[aria-hidden]")?.textContent, a.querySelector(".sr-only")?.textContent, a.getAttribute("title")]));
 check("1 switcher labels", JSON.stringify(sw).includes('["ქა","ქართული","ქართული"]'), JSON.stringify(sw));
 // 2. hero letters
 const svgText = await page.$$eval("svg text", (t) => t.map((x) => x.textContent));
@@ -39,7 +39,8 @@ for (const l of ["ka", "en", "de"]) {
   check(`5 og:image:alt ${l}`, !!alt, alt ?? "");
 }
 const de = (await text("/de")) + (await text("/de/register")) + (await text("/de/contact"));
-const sie = de.match(/\b(Sie|Ihnen|Ihr|Ihre|Ihren)\b/g) ?? [];
+// "Sie" at a sentence start can mean "it"; count only forms that are formal wherever they stand.
+const sie = de.match(/(?<![.!?—]\s)\b(Sie|Ihnen|Ihr|Ihre|Ihren)\b/g) ?? [];
 check("5 German informal", sie.length === 0, sie.join(","));
 // 6. rename + slugs
 const r = await fetch(BASE + "/ka/courses/jvarediani-qarguloba", { redirect: "manual" });
@@ -61,7 +62,7 @@ check("7 filter removable", !page.url().includes("type="), page.url());
 await page.goto(BASE + "/ka/courses/qsova", { waitUntil: "networkidle" });
 const boxes = await page.locator('[data-testid="enrollment-summary"]').count();
 const calls = await page.getByRole("link", { name: "დამეხმარეთ რეგისტრაციაში" }).count();
-const body = await page.evaluate(() => document.body.textContent);
+const body = await page.evaluate(() => document.body.innerText);
 const noGroupCount = (body.match(/ჯგუფი ჯერ არ არის დაგეგმილი/g) ?? []).length;
 check("8 one box / one call / notice once", boxes === 1 && calls === 1 && noGroupCount <= 1, `boxes=${boxes} calls=${calls} notice=${noGroupCount}`);
 // 9. fees

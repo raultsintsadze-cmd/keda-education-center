@@ -101,7 +101,8 @@
     "selectedCount": "{count, plural, one {არჩეულია # კურსი} other {არჩეულია # კურსი}}",
     "continue": "გაგრძელება",
     "placementTest": "ჩარიცხვა შესარჩევი ტესტით",
-    "outcome": "რას შეძლებ"
+    "outcome": "რას შეძლებ",
+    "listTitle": "კურსების სია"
   },
   "course": {
     "outcomes": "რას შეძლებ კურსის ბოლოს",

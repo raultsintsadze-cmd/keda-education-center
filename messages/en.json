@@ -101,7 +101,8 @@
     "selectedCount": "{count, plural, one {# course selected} other {# courses selected}}",
     "continue": "Continue",
     "placementTest": "Admission by placement test",
-    "outcome": "What you will be able to do"
+    "outcome": "What you will be able to do",
+    "listTitle": "Course list"
   },
   "course": {
     "outcomes": "By the end of the course you can",

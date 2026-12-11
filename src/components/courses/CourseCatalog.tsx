@@ -90,6 +90,7 @@ export function CourseCatalog({ courses, phone }: { courses: CourseDTO[]; phone:
         )}
       </div>
 
+      <h2 className="sr-only">{t("listTitle")}</h2>
       <p className="sr-only" aria-live="polite">{shown.length}</p>
       {shown.length === 0 ? (
         <div className="mt-10 rounded-lg border border-dashed border-line bg-white p-8 text-center">
