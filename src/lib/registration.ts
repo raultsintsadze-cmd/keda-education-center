@@ -51,6 +51,9 @@ export interface NewApplication {
   sendEmail?: boolean;
 }
 
+/** Row locks make concurrent requests wait; give them room on a remote database (Prisma defaults: 2 s / 5 s). */
+const TX_OPTS = { maxWait: 10_000, timeout: 20_000 };
+
 const norm = (s: string) => s.trim().toLocaleLowerCase("ka");
 
 export async function createApplication(input: NewApplication) {
@@ -151,7 +154,7 @@ export async function createApplication(input: NewApplication) {
       },
       include: { enrollments: true },
     });
-  });
+  }, TX_OPTS);
 
   // Emails are queued only after the application is saved; dedupe keys keep retries from duplicating them.
   const settings = await getSettingsFresh();
@@ -248,7 +251,7 @@ export async function changeEnrollmentStatus(params: {
       },
     });
     return { e: updated, from: e.status, changed: true };
-  });
+  }, TX_OPTS);
 
   if (result.changed) {
     await audit({

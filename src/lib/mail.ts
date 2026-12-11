@@ -10,7 +10,7 @@ export function smtpConfigured(): boolean {
   return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
-let transporter: nodemailer.Transporter | null = null;
+let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 function getTransport() {
   if (!transporter) {
     const port = Number(process.env.SMTP_PORT ?? 465);
