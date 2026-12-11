@@ -46,5 +46,7 @@ test("home counters hold one value each and the figures link has a name", async 
   await page.goto("/ka");
   await expect(page.getByRole("link", { name: /ყველა მონაცემი/ })).toBeVisible();
   const header = page.locator("header");
-  await expect(header.getByRole("link", { name: "ქართული" })).toHaveText("ქა");
+  const ka = header.getByRole("link", { name: "ქართული", exact: true });
+  await expect(ka.locator("span[aria-hidden]")).toHaveText("ქა");
+  await expect(ka).toHaveAttribute("title", "ქართული");
 });

@@ -21,14 +21,15 @@ export function LanguageSwitcher() {
               locale={l}
               lang={l}
               hrefLang={l}
-              aria-label={full[l]}
               title={full[l]}
               aria-current={l === locale ? "true" : undefined}
               className={`inline-flex min-h-10 min-w-11 items-center justify-center rounded-md px-2 text-sm font-semibold no-underline ${
                 l === locale ? "bg-forest text-white" : "text-ink hover:bg-forest-tint"
               }`}
             >
-              {labels[l]}
+              {/* Short code on screen; the full language name is the accessible name (and the tooltip). */}
+              <span aria-hidden="true">{labels[l]}</span>
+              <span className="sr-only">{full[l]}</span>
             </Link>
           </li>
         ))}
