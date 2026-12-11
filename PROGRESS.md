@@ -44,14 +44,7 @@
 
 ## საჭირო მოქმედებები (მომხმარებლის მხარეს)
 
-1. **DNS** (registrator.ge):
-
-   | ტიპი | სახელი | მნიშვნელობა |
-   |---|---|---|
-   | A | @ | 216.198.79.1 |
-   | CNAME | www | 2795e6df11c6aa8e.vercel-dns-017.com. |
-
-   ამჟამად დომენი „parking“ nameserver-ებზეა. სხვა A/AAAA/CNAME ჩანაწერები `@`-სა და `www`-ზე წაშალეთ.
+1. ✅ **დომენი (2026-12-11):** registrator.ge-ზე nameserver-ები `ns1/ns2.vercel-dns.com`. DNS-ს მართავს Vercel (zone ჩართულია; apex და `*` ALIAS ჩანაწერები ავტომატურია). Vercel-მა ძველი „parking“ მდგომარეობა არ განაახლა, ამიტომ დომენი წაიშალა და თავიდან დაემატა. შემოწმებულია: https://kedacec.edu.ge → 200, `www` → 301 https://kedacec.edu.ge (გზით), http → 308 https, Let's Encrypt სერტიფიკატები ორივე სახელზე (ვადა 2027-03-11, განახლება ავტომატურია), canonical `https://kedacec.edu.ge/ka`. ელფოსტისთვის (Resend/SPF/DKIM) ჩანაწერები ახლა Vercel-ის DNS-ში ემატება.
 2. **SMTP** (SMTP_HOST/USER/PASS) — სანამ არ დაყენდება, წერილები არ იგზავნება (სტატუსი SKIPPED, ჩანს ადმინში).
 3. **ANTHROPIC_API_KEY** Vercel-ზე — მადოს ჩასართავად.
 4. (არასავალდებულო) Cloudflare Turnstile გასაღებები.
