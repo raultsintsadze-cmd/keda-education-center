@@ -126,11 +126,14 @@ test.describe("admin workflows", () => {
   });
 });
 
+// One test per page (each well inside the 60 s limit, and a failure names the page).
+const PAGES = [...PUBLIC_PATHS, "COURSE"];
+const resolvePath = async (p: string) => (p === "COURSE" ? `/courses/${await firstCourseSlug()}` : p);
+
 test.describe("languages and narrow screens", () => {
-  test("language switch keeps the current page on every public page", async ({ page }) => {
-    test.setTimeout(240_000);
-    const paths = [...PUBLIC_PATHS, `/courses/${await firstCourseSlug()}`];
-    for (const p of paths) {
+  for (const key of PAGES) {
+    test(`language switch keeps the page: ${key || "/"}`, async ({ page }) => {
+      const p = await resolvePath(key);
       await page.goto(`/ka${p}`);
       await expect(page.locator("html")).toHaveAttribute("lang", "ka");
       for (const [label, l] of [["English", "en"], ["Deutsch", "de"], ["ქართული", "ka"]] as const) {
@@ -138,21 +141,18 @@ test.describe("languages and narrow screens", () => {
         await expect(page).toHaveURL(new RegExp(`/${l}${p.replace(/[/]/g, "\\/")}/?$`));
         await expect(page.locator("html")).toHaveAttribute("lang", l);
       }
-    }
-  });
+    });
 
-  test("no page scrolls sideways at 360px in any language", async ({ page }) => {
-    test.setTimeout(300_000);
-    await page.setViewportSize({ width: 360, height: 740 });
-    const paths = [...PUBLIC_PATHS, `/courses/${await firstCourseSlug()}`];
-    const overflow: string[] = [];
-    for (const l of ["ka", "en", "de"]) {
-      for (const p of paths) {
+    test(`no sideways scroll at 360px in ka/en/de: ${key || "/"}`, async ({ page }) => {
+      const p = await resolvePath(key);
+      await page.setViewportSize({ width: 360, height: 740 });
+      const overflow: string[] = [];
+      for (const l of ["ka", "en", "de"]) {
         await page.goto(`/${l}${p}`);
         const w = await page.evaluate(() => document.documentElement.scrollWidth);
         if (w > 361) overflow.push(`/${l}${p}: ${w}px`);
       }
-    }
-    expect(overflow).toEqual([]);
-  });
+      expect(overflow).toEqual([]);
+    });
+  }
 });
