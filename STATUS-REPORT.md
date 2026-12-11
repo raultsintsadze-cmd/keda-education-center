@@ -225,7 +225,7 @@ Production, 2026-12-11 about 14:45–14:55, Lighthouse 13.8.0 mobile with Edge h
 The first axe run found `label-content-name-mismatch` on the language switcher (all pages). It was fixed in `c062430`, and the re-run is clean. Remaining Lighthouse notes are informational only: unused JavaScript, legacy JavaScript and render-blocking CSS. Note that `/ka/register` was measured in the "nothing open" state, not with the form.
 
 ### 14. Screenshots: done
-`screenshots/` holds 24 PNG files: {home, courses, course (`qsova`), register} × {ka, en, de} × {390 px, 1280 px}, full page. Names follow `<page>-<locale>-<width>.png`. They were taken from production after the fixes and are committed to the repository (5.2 MB).
+`screenshots/` holds 24 PNG files: {home, courses, course (`qsova`), register} × {ka, en, de} × {390 px, 1280 px}, full page. Names follow `<page>-<locale>-<width>.png`. They were taken from production after the fixes. They are kept locally and are no longer in git (5.2 MB, listed in .gitignore); `node scripts/prod-check.mjs` makes them again.
 
 ---
 

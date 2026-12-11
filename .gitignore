@@ -14,3 +14,6 @@ next-env.d.ts
 # Original course photos and the private review sheet: never committed
 /media/
 /review/
+
+# Production screenshots: kept locally, not in git
+/screenshots/
