@@ -94,6 +94,7 @@ export function CourseGallery({ photos, title }: { photos: PublicPhoto[]; title:
                 width={current.width}
                 height={current.height}
                 sizes="100vw"
+                loading="eager"
                 placeholder={current.blurDataUrl ? "blur" : "empty"}
                 blurDataURL={current.blurDataUrl ?? undefined}
                 className="max-h-full w-auto max-w-full select-none object-contain"
